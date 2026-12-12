@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v7-2026-12-13';
+const VERSION = 'salta-v8-2026-12-13';
 const CACHE = VERSION;
 
 const PAGES = ['./', 'index.html', 'menu.html'];
@@ -13,16 +13,14 @@ const LOCAL_ASSETS = [
 ];
 /* Scripts and stylesheets the pages load from CDNs. */
 const CDN_ASSETS = [
-  'https://cdn.tailwindcss.com',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+  'https://cdn.tailwindcss.com'
 ];
 /* Stylesheets whose url(...) files (webfonts) are cached too. */
 const CSS_ASSETS = [
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap',
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap'
 ];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 async function putNoCors(cache, url) {
   const response = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));

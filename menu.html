@@ -4,7 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سلطع برجر - قائمة الطعام</title>
-    
+    <meta name="description" content="منيو سلطع برجر: البرجر، الوجبات، أطباق البطاطس والإضافات بالأسعار.">
+    <meta property="og:title" content="سلطع برجر - قائمة الطعام">
+    <meta property="og:description" content="سماش برجر من قاع الهامور لحد بيتك 🍔">
+    <meta property="og:image" content="https://siluvip.github.io/Saltaaburger/images/hero.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="720">
+    <meta property="og:image:height" content="1022">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -20,7 +27,7 @@
 </head>
 <body class="bg-[#0b131a] min-h-screen text-white p-4">
 
-    <!-- شريط العودة العادي -->
+    <!-- شريط العودة -->
     <div class="max-w-md mx-auto mb-6 flex justify-between items-center bg-[#1a2633]/90 backdrop-blur-md p-4 rounded-2xl border border-white/5 shadow-lg sticky top-4 z-50">
         <a href="index.html" class="bg-[#ff6b00] text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 hover:bg-[#e05e00] transition shadow-[0_4px_15px_rgba(255,107,0,0.3)]">
             <i class="fa-solid fa-arrow-right"></i> العودة للرئيسية
@@ -28,16 +35,175 @@
         <h1 class="text-lg font-black text-white">منيو سلطع برجر 🍔</h1>
     </div>
 
-    <!-- عرض الصور الأربعة مرتبة -->
-    <div class="max-w-md mx-auto space-y-4">
-        <img src="images/menu-burgers.jpg" alt="منيو سلطع برجر - البرجر" width="720" height="1022" class="w-full rounded-2xl border border-white/10 shadow-2xl">
-        <img src="images/menu-meals.jpg" alt="منيو سلطع برجر - الوجبات وأطباق البطاطس والإضافات" width="720" height="1022" loading="lazy" class="w-full rounded-2xl border border-white/10 shadow-2xl">
-        <img src="images/contact-card.jpg" alt="سلطع برجر - أرقام التواصل واللوكيشن والQR" width="720" height="1022" loading="lazy" class="w-full rounded-2xl border border-white/10 shadow-2xl">
+    <div class="max-w-md mx-auto space-y-5">
+
+        <!-- البرجر -->
+        <section class="rounded-2xl border border-white/10 bg-[#1a2633]/70 p-4">
+            <h2 class="text-xl font-black text-white mb-1 flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-[#ff6b00] inline-block"></span> البرجر
+            </h2>
+            <ul class="divide-y divide-white/5">
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">شفيق الكاشير</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">سنجل</span> <span class="font-black">110</span> <span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">150</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + صوص شيدر + صوص باربيكيو</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">سبونج بوب الطباخ</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">سنجل</span> <span class="font-black">105</span> <span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">145</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + صوص شيدر</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">شمشون الجبار <span class="align-middle text-[9px] font-bold text-red-400 border border-red-400/40 rounded px-1">HOT</span></h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">سنجل</span> <span class="font-black">115</span> <span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">155</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + بصل مكرمـل + هالبينو + صوص شيدر + صوص شمشون الحار</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">مستر سلطع <span class="align-middle text-[9px] font-bold text-amber-300 border border-amber-300/40 rounded px-1">BEST-SELLER</span></h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">سنجل</span> <span class="font-black">115</span> <span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">155</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + بصل مكرمـل + صوص شيدر + صوص مستر سلطع</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">مدام نفيخة</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">175</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + بصل مكرمـل + موزريلا + صوص شيدر + صوص رانش مع اصابع موزريلا</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">سريع الحلزونة</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="text-slate-400 text-[11px]">سنجل</span> <span class="font-black">120</span> <span class="text-slate-400 text-[11px]">دبل</span> <span class="font-black">160</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">بيض تيستي + خس + خيار مخلل + بصل مكرمـل + صوص باربيكيو + صوص شيدر + موزريلا</p>
+                </li>
+            </ul>
+            <p class="mt-2 text-[11px] text-slate-400 border-t border-white/5 pt-3">أي قطعة سماش إضافية 40 ج</p>
+        </section>
+
+        <!-- الوجبات -->
+        <section class="rounded-2xl border border-white/10 bg-[#1a2633]/70 p-4">
+            <h2 class="text-xl font-black text-white mb-1 flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-[#ff6b00] inline-block"></span> الوجبات
+            </h2>
+            <ul class="divide-y divide-white/5">
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">قاع الهامور</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">270</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">1 سبونج بوب دابل + 1 شفيق الكاشير دابل</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">السلطعاوية</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">450</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">2 مستر سلطع دابل أو 2 شمشون دابل مع لتر كولا</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">هاي هاي كابتن</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">170</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">1 برجر سنجل من اختيارك مع 1 بطاطس شيدر</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">وجبة الأطفال</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">125</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">1 سبونج بوب سنجل مع عصير + لعبة</p>
+                </li>
+            </ul>
+        </section>
+
+        <!-- أطباق البطاطس -->
+        <section class="rounded-2xl border border-white/10 bg-[#1a2633]/70 p-4">
+            <h2 class="text-xl font-black text-white mb-1 flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-[#ff6b00] inline-block"></span> أطباق البطاطس
+            </h2>
+            <ul class="divide-y divide-white/5">
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">بسيط النجم</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">90</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">فرايز كاتشب ومايونيز + خيار مخلل + قطعة سماش + صوص شيدر</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">بسيط النجم XL</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">110</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">فرايز كاتشب ومايونيز + هالبينو + بصل مكرمـل + صوص مستر سلطع + قطعة سماش + صوص شيدر</p>
+                </li>
+                <li class="py-3">
+                    <div class="flex items-baseline justify-between gap-3">
+                        <h3 class="font-black text-[#ff6b00]">بسيط النجم XXL</h3>
+                        <p class="text-sm whitespace-nowrap"><span class="font-black">170</span> <span class="text-[10px] text-slate-500">ج.م</span></p>
+                    </div>
+                    <p class="text-xs text-slate-400 leading-relaxed mt-1">فرايز كاتشب ومايونيز + خيار مخلل + هالبينو + صوصين من اختيارك + قطعتين سماش بالبصل + صوص شيدر</p>
+                </li>
+            </ul>
+        </section>
+
+        <!-- الإضافات -->
+        <section class="rounded-2xl border border-white/10 bg-[#1a2633]/70 p-4">
+            <h2 class="text-xl font-black text-white mb-1 flex items-center gap-2">
+                <span class="w-1.5 h-6 rounded-full bg-[#ff6b00] inline-block"></span> الإضافات
+            </h2>
+            <ul class="divide-y divide-white/5">
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">صوص الرانش أو مستر سلطع أو شمشون</span><span class="text-sm whitespace-nowrap"><span class="font-black">25</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">صوص الشيدر</span><span class="text-sm whitespace-nowrap"><span class="font-black">20</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">صوص الباربيكيو</span><span class="text-sm whitespace-nowrap"><span class="font-black">15</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">كاتشب أو مايونيز أو مستردة</span><span class="text-sm whitespace-nowrap"><span class="font-black">10</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">بصل مكرمـل أو هالبينو</span><span class="text-sm whitespace-nowrap"><span class="font-black">10</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">بيت كولا</span><span class="text-sm whitespace-nowrap"><span class="font-black">10</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">كولا كانز</span><span class="text-sm whitespace-nowrap"><span class="font-black">20</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">باكيت بطاطس</span><span class="text-sm whitespace-nowrap"><span class="font-black">30</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">طبق بطاطس</span><span class="text-sm whitespace-nowrap"><span class="font-black">45</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">طبق بطاطس شيدر</span><span class="text-sm whitespace-nowrap"><span class="font-black">65</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">قطعة سماش مع عيش</span><span class="text-sm whitespace-nowrap"><span class="font-black">65</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">حلقتين بصل أو موزاريلا ستيكنس</span><span class="text-sm whitespace-nowrap"><span class="font-black">15</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">كومبو ( فرايز + كولا )</span><span class="text-sm whitespace-nowrap"><span class="font-black">45</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+                <li class="py-2 flex items-baseline justify-between gap-3"><span class="text-sm text-slate-200">لتر كولا</span><span class="text-sm whitespace-nowrap"><span class="font-black">40</span> <span class="text-[10px] text-slate-500">ج.م</span></span></li>
+            </ul>
+        </section>
+
+        <!-- المنيو المطبوع -->
+        <section class="rounded-2xl border border-white/10 bg-[#1a2633]/50 p-4 text-center">
+            <p class="text-xs text-slate-400 mb-3">عايز تشوف المنيو المطبوع زي ما هو؟</p>
+            <div class="flex gap-3 justify-center">
+                <a href="images/menu-burgers.jpg" target="_blank" rel="noopener" class="text-sm font-bold text-[#ff6b00] border border-[#ff6b00]/40 rounded-xl px-4 py-2 hover:bg-[#ff6b00]/10 transition">
+                    <i class="fa-solid fa-image ml-1"></i> صفحة البرجر
+                </a>
+                <a href="images/menu-meals.jpg" target="_blank" rel="noopener" class="text-sm font-bold text-[#ff6b00] border border-[#ff6b00]/40 rounded-xl px-4 py-2 hover:bg-[#ff6b00]/10 transition">
+                    <i class="fa-solid fa-image ml-1"></i> صفحة الوجبات
+                </a>
+            </div>
+        </section>
+
+        <!-- التواصل -->
+        <a href="https://wa.me/201145841110" target="_blank" rel="noopener noreferrer"
+           class="flex items-center justify-center gap-3 w-full bg-[#1ebd5d] hover:bg-[#19a450] text-white font-bold py-3.5 px-6 rounded-2xl transition duration-300 shadow-[0_4px_15px_rgba(30,189,93,0.3)] text-lg">
+            <i class="fa-brands fa-whatsapp text-2xl"></i>
+            اطلب على واتساب 01145841110
+        </a>
     </div>
 
     <!-- تذييل الصفحة -->
-    <div class="text-center mt-8 text-xs text-slate-500 pb-6">
-        Designed with ❤️ by <span class="text-[#ff6b00] font-bold">Mahmoud Abdellatef</span>
+    <div class="text-center mt-8 text-[10px] text-slate-500 pb-6">
+        Designed with ❤️ by
+        <a href="https://mahmoudabdellatef.pages.dev" target="_blank" rel="noopener" class="font-semibold text-[#ff6b00]/80 hover:text-[#ff6b00] underline decoration-dotted underline-offset-2">Mahmoud Abdellatef</a>
     </div>
 
 </body>

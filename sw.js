@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v2-2026-12-13';
+const VERSION = 'salta-v3-2026-12-13';
 const CACHE = VERSION;
 
 const PAGES = ['./', 'index.html', 'menu.html'];
@@ -89,7 +89,8 @@ self.addEventListener('activate', function (event) {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    const response = await fetch(request, { cache: 'no-cache' });
+    // reload bypasses the browser HTTP cache, so GitHub Pages' 10 minute cache cannot serve an old menu.
+    const response = await fetch(request, { cache: 'reload' });
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   } catch (error) {

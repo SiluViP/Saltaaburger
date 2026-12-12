@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v1-2026-12-13';
+const VERSION = 'salta-v2-2026-12-13';
 const CACHE = VERSION;
 
 const PAGES = ['./', 'index.html', 'menu.html'];
@@ -11,13 +11,55 @@ const LOCAL_ASSETS = [
   'images/menu-burgers.jpg',
   'images/menu-meals.jpg'
 ];
+/* Scripts and stylesheets the pages load from CDNs. */
 const CDN_ASSETS = [
   'https://cdn.tailwindcss.com',
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+];
+/* Stylesheets whose url(...) files (webfonts) are cached too. */
+const CSS_ASSETS = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap',
   'https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap'
 ];
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+async function putNoCors(cache, url) {
+  const response = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));
+  if (response) await cache.put(new Request(url, { mode: 'no-cors' }), response);
+}
+
+/* Cache a stylesheet and every font or image file it points at. */
+async function putCss(cache, url) {
+  let response;
+  try {
+    response = await fetch(new Request(url, { cache: 'reload' }));
+  } catch (error) {
+    await putNoCors(cache, url);
+    return;
+  }
+  if (!response || !response.ok) {
+    await putNoCors(cache, url);
+    return;
+  }
+  await cache.put(new Request(url), response.clone());
+  let text = '';
+  try {
+    text = await response.text();
+  } catch (error) {
+    return;
+  }
+  const files = [];
+  const pattern = /url\((['"]?)([^'")]+)\1\)/g;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    try {
+      const resolved = new URL(match[2], url).href;
+      if (resolved.indexOf('https://') === 0) files.push(resolved);
+    } catch (error) { /* ignore malformed url() */ }
+  }
+  await Promise.allSettled(files.map(function (file) { return putNoCors(cache, file); }));
+}
 
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
@@ -25,7 +67,8 @@ self.addEventListener('install', function (event) {
     const jobs = []
       .concat(PAGES.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }))
       .concat(LOCAL_ASSETS.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }))
-      .concat(CDN_ASSETS.map(function (url) { return cache.add(new Request(url, { mode: 'no-cors', cache: 'reload' })); }));
+      .concat(CDN_ASSETS.map(function (url) { return putNoCors(cache, url); }))
+      .concat(CSS_ASSETS.map(function (url) { return putCss(cache, url); }));
     // One unreachable CDN must not stop the install, the rest of the menu still works offline.
     await Promise.allSettled(jobs);
     await self.skipWaiting();

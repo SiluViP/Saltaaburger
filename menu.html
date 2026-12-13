@@ -23,6 +23,34 @@
         body { font-family: 'Tajawal', sans-serif; }
         .i-svg{display:inline-block;vertical-align:-0.125em;flex-shrink:0;fill:currentColor}
     </style>
+    <!-- التطبيق على الموبايل: أيقونة على الشاشة الرئيسية -->
+    <meta name="theme-color" content="#0b131a">
+    <meta name="application-name" content="سلطع برجر">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="سلطع برجر">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+    <style>
+        /* شريط تثبيت التطبيق */
+        #instbar{position:fixed;inset-inline:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:45;
+            display:flex;align-items:center;gap:10px;max-width:26rem;margin-inline:auto;padding:10px 12px;
+            background:#1a2633;border:1px solid rgba(255,255,255,.08);border-radius:16px;
+            box-shadow:0 12px 30px rgba(0,0,0,.5);font-family:'Tajawal',sans-serif;color:#fff}
+        #instbar[hidden]{display:none!important}
+        #instbar img{width:38px;height:38px;border-radius:10px;flex:none}
+        #instbar .t{flex:1;min-width:0;line-height:1.5}
+        #instbar .t b{display:block;font-size:13px;font-weight:900}
+        #instbar .t span{display:block;font-size:11.5px;color:#94a3b8}
+        #instbar button.go{flex:none;background:#ff6b00;color:#fff;border:0;border-radius:10px;padding:9px 14px;
+            font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+        #instbar button.go[hidden]{display:none!important}
+        #instbar button.x{flex:none;background:none;border:0;color:#94a3b8;font-size:20px;line-height:1;cursor:pointer;padding:2px 4px}
+        @media (display-mode:standalone),(display-mode:minimal-ui),(display-mode:fullscreen),(display-mode:window-controls-overlay){#instbar{display:none!important}}
+        @media print{#instbar{display:none!important}}
+    </style>
 </head>
 <body class="bg-[#0b131a] min-h-screen text-white p-4">
 
@@ -604,6 +632,73 @@
                 }).catch(function () {});
             });
         }
+    </script>
+    <!-- شريط تثبيت التطبيق على الموبايل -->
+    <div id="instbar" hidden>
+        <img src="icons/icon-192.png" alt="" width="38" height="38">
+        <div class="t"><b>ثبّت سلطع برجر على موبايلك</b><span id="insthint">افتح المنيو من الشاشة الرئيسية زي أي أبليكيشن</span></div>
+        <button type="button" class="go" id="instbtn" hidden>تثبيت</button>
+        <button type="button" class="x" id="instx" aria-label="اقفل">×</button>
+    </div>
+    <script>
+        (function () {
+            var standalone = false;
+            try {
+                standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            } catch (e) {}
+            if (standalone) return;
+            var KEY = 'salta_install_hidden';
+            var bar = document.getElementById('instbar');
+            var btn = document.getElementById('instbtn');
+            var hint = document.getElementById('insthint');
+            var x = document.getElementById('instx');
+            if (!bar) return;
+            var deferred = null;
+            var hidden = false;
+            try { hidden = localStorage.getItem(KEY) === '1'; } catch (e) {}
+            function hide(remember) {
+                bar.hidden = true;
+                document.body.style.paddingBottom = '';
+                if (remember) { try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+            }
+            if (x) x.addEventListener('click', function () { hide(true); });
+            // في صفحة المنيو فيه شريط سلة أسفل الشاشة: مانغطيهوش
+            var cartBar = document.getElementById('cartBar');
+            function syncCart() {
+                if (cartBar && !cartBar.classList.contains('hidden')) { bar.style.display = 'none'; }
+                else { bar.style.display = ''; }
+            }
+            if (cartBar && window.MutationObserver) {
+                new MutationObserver(syncCart).observe(cartBar, { attributes: true, attributeFilter: ['class'] });
+            }
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferred = e;
+                if (hidden) return;
+                if (hint) hint.textContent = 'افتح المنيو من الشاشة الرئيسية زي أي أبليكيشن';
+                if (btn) btn.hidden = false;
+                bar.hidden = false;
+                // مساحة تحت الصفحة عشان الشريط ما يغطيش آخر حاجة فيها
+                document.body.style.paddingBottom = '92px';
+                syncCart();
+            });
+            window.addEventListener('appinstalled', function () { hide(true); });
+            if (btn) btn.addEventListener('click', function () {
+                if (!deferred) return;
+                deferred.prompt();
+                var choice = deferred.userChoice;
+                deferred = null;
+                if (choice && choice.then) choice.then(function () { hide(true); });
+                else hide(true);
+            });
+            var ua = navigator.userAgent || '';
+            var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (!hidden && ios && !deferred) {
+                if (hint) hint.textContent = 'من زر المشاركة ⤴ اختار "إضافة إلى الشاشة الرئيسية"';
+                if (btn) btn.hidden = true;
+                setTimeout(function () { if (!hidden) { bar.hidden = false; document.body.style.paddingBottom = '92px'; syncCart(); } }, 2500);
+            }
+        })();
     </script>
 </body>
 </html>

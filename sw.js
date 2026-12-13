@@ -1,10 +1,16 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v11-2026-12-13';
+const VERSION = 'salta-v12-2026-12-13';
 const CACHE = VERSION;
 
 const PAGES = ['./', 'index.html', 'menu.html'];
 const LOCAL_ASSETS = [
+  'manifest.webmanifest',
+  'icons/icon-192.png',
+  'icons/icon-512.png',
+  'icons/icon-192-maskable.png',
+  'icons/icon-512-maskable.png',
+  'icons/apple-touch-icon-180.png',
   'images/logo.webp',
   'images/hero.jpg',
   'images/contact-card.jpg',

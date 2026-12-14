@@ -267,13 +267,19 @@
                 </button>
             </div>
             <div class="overflow-y-auto p-4 space-y-3">
+                <div class="grid grid-cols-2 gap-1 bg-[#1a2633] border border-white/10 rounded-xl p-1" role="group" aria-label="نوع الطلب">
+                    <button id="modeDelivery" type="button" aria-pressed="true"
+                            class="rounded-lg py-2.5 text-sm font-bold transition bg-[#ff6b00] text-white">ديليفري</button>
+                    <button id="modeTakeaway" type="button" aria-pressed="false"
+                            class="rounded-lg py-2.5 text-sm font-bold transition text-slate-400">تيك اواي</button>
+                </div>
                 <div id="cartLines" class="space-y-3"></div>
                 <div class="pt-3 border-t border-white/10 space-y-1">
                     <div class="flex items-center justify-between text-sm text-slate-400">
                         <span>المجموع</span>
                         <span id="sheetSubtotal">0 ج.م</span>
                     </div>
-                    <div class="flex items-center justify-between text-sm text-slate-400">
+                    <div id="deliveryRow" class="flex items-center justify-between text-sm text-slate-400">
                         <span id="deliveryLabel">الدليفري</span>
                         <span id="sheetDelivery">اختار المنطقة</span>
                     </div>
@@ -291,6 +297,7 @@
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
                     <input id="custPhone2" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم تليفون إضافي (اختياري)"
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
+                    <div id="deliveryFields" class="space-y-2">
                     <!-- منطقة الدليفري -->
                     <div>
                         <button id="areaBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="areaPanel"
@@ -307,6 +314,7 @@
                     </div>
                     <textarea id="custAddress" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل: الشارع، رقم العمارة، علامة جنب البيت"
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
+                    </div>
                     <textarea id="custNote" rows="2" placeholder="ملاحظات الأوردر"
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
                     <p id="formError" class="hidden text-xs text-red-400 font-bold"></p>
@@ -401,11 +409,16 @@
         var sheetSubtotal = document.getElementById('sheetSubtotal');
         var sheetDelivery = document.getElementById('sheetDelivery');
         var deliveryLabel = document.getElementById('deliveryLabel');
+        var deliveryRow = document.getElementById('deliveryRow');
+        var deliveryFields = document.getElementById('deliveryFields');
+        var modeDeliveryBtn = document.getElementById('modeDelivery');
+        var modeTakeawayBtn = document.getElementById('modeTakeaway');
         var toastEl = document.getElementById('toast');
         var toastText = document.getElementById('toastText');
 
         var info = load(INFO_KEY, {}) || {};
         var chosenArea = (info.area && areaByName(info.area)) ? info.area : '';
+        var orderMode = (info.mode === 'takeaway') ? 'takeaway' : 'delivery';
         nameInput.value = info.name || '';
         phoneInput.value = info.phone || '';
         phone2Input.value = info.phone2 || '';
@@ -443,6 +456,7 @@
             return cart.reduce(function (s, l) { return s + l.qty; }, 0);
         }
         function deliveryFee() {
+            if (orderMode === 'takeaway') { return 0; }
             var a = areaByName(chosenArea);
             return a ? a.fee : 0;
         }
@@ -454,6 +468,7 @@
                 name: nameInput.value,
                 phone: phoneInput.value,
                 phone2: phone2Input.value,
+                mode: orderMode,
                 area: chosenArea,
                 address: addrInput.value,
                 note: noteInput.value
@@ -566,13 +581,15 @@
             var ad = addrInput.value.trim();
             var nt = noteInput.value.trim();
             var area = areaByName(chosenArea);
+            var takeaway = orderMode === 'takeaway';
 
             var out = ['طلب جديد من موقع سلطع برجر', ''];
             if (nm) { out.push('الاسم: ' + nm); }
             if (ph) { out.push('التليفون: ' + ph); }
             if (ph2) { out.push('تليفون إضافي: ' + ph2); }
-            if (area) { out.push('منطقة الدليفري: ' + area.name); }
-            if (ad) { out.push('العنوان بالتفصيل: ' + ad); }
+            out.push('نوع الطلب: ' + (takeaway ? 'تيك اواي' : 'ديليفري'));
+            if (!takeaway && area) { out.push('منطقة الدليفري: ' + area.name); }
+            if (!takeaway && ad) { out.push('العنوان بالتفصيل: ' + ad); }
             if (nt) { out.push('ملاحظة: ' + nt); }
             out.push('');
             cart.forEach(function (l, i) {
@@ -581,7 +598,9 @@
             });
             out.push('');
             out.push('المجموع: ' + money(cartTotal()));
-            out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()));
+            if (!takeaway) {
+                out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()));
+            }
             out.push('الإجمالي: ' + money(orderTotal()));
             return out.join('\n');
         }
@@ -695,13 +714,13 @@
                 phone2Input.focus();
                 return;
             }
-            if (!areaByName(chosenArea)) {
+            if (orderMode === 'delivery' && !areaByName(chosenArea)) {
                 e.preventDefault();
                 showError('اختار منطقة الدليفري عشان نعرف نحسب التوصيل.');
                 openAreaPanel();
                 return;
             }
-            if (!addrInput.value.trim()) {
+            if (orderMode === 'delivery' && !addrInput.value.trim()) {
                 e.preventDefault();
                 showError('اكتب العنوان بالتفصيل عشان نوصل الطلب.');
                 addrInput.focus();
@@ -804,8 +823,39 @@
             if (!sheet.classList.contains('hidden')) { closeSheet(); }
         });
 
+        // ═════════ نوع الطلب: ديليفري ولا تيك اواي ═════════
+        function applyMode() {
+            var takeaway = orderMode === 'takeaway';
+            var on = 'rounded-lg py-2.5 text-sm font-bold transition bg-[#ff6b00] text-white';
+            var off = 'rounded-lg py-2.5 text-sm font-bold transition text-slate-400';
+            modeDeliveryBtn.className = takeaway ? off : on;
+            modeTakeawayBtn.className = takeaway ? on : off;
+            modeDeliveryBtn.setAttribute('aria-pressed', takeaway ? 'false' : 'true');
+            modeTakeawayBtn.setAttribute('aria-pressed', takeaway ? 'true' : 'false');
+            if (takeaway) {
+                deliveryRow.classList.add('hidden');
+                deliveryFields.classList.add('hidden');
+                closeAreaPanel();
+            } else {
+                deliveryRow.classList.remove('hidden');
+                deliveryFields.classList.remove('hidden');
+            }
+            hideError();
+            render();
+            updateSendHref();
+        }
+        function setMode(m) {
+            var next = (m === 'takeaway') ? 'takeaway' : 'delivery';
+            if (next === orderMode) { return; }
+            orderMode = next;
+            saveInfo();
+            applyMode();
+        }
+        modeDeliveryBtn.addEventListener('click', function () { setMode('delivery'); });
+        modeTakeawayBtn.addEventListener('click', function () { setMode('takeaway'); });
+
         buildAreaList();
-        render();
+        applyMode();
     })();
     </script>
 

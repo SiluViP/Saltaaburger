@@ -593,6 +593,7 @@
             if (chosen) { sheetDelivery.classList.add('text-[#ff6b00]', 'font-bold'); }
             else { sheetDelivery.classList.remove('text-[#ff6b00]', 'font-bold'); }
             sheetTotal.textContent = money(orderTotal());
+            syncAreaBtn();
 
             var perItem = {};
             cart.forEach(function (l) { perItem[l.id] = (perItem[l.id] || 0) + l.qty; });

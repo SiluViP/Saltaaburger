@@ -100,6 +100,9 @@
      المنيو <svg class="i-svg" viewBox="0 0 576 512" width="1.125em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M0 80v48c0 17.7 14.3 32 32 32H48 96V80c0-26.5-21.5-48-48-48S0 53.5 0 80zM112 32c10 13.4 16 30 16 48V384c0 35.3 28.7 64 64 64s64-28.7 64-64v-5.3c0-32.4 26.3-58.7 58.7-58.7H480V128c0-53-43-96-96-96H112zM464 480c61.9 0 112-50.1 112-112c0-8.8-7.2-16-16-16H314.7c-14.7 0-26.7 11.9-26.7 26.7V384c0 53-43 96-96 96H368h96z"/></svg>
 </a>
 
+            <!-- تثبيت التطبيق -->
+            <div class="flex justify-center"><button type="button" id="installPill" class="inline-flex items-center gap-2 text-xs font-bold text-[#ff6b00] border border-[#ff6b00]/40 rounded-full px-4 py-2 hover:bg-[#ff6b00]/10 active:scale-95 transition"><svg class="i-svg" viewBox="0 0 512 512" width="0.9em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32V274.7l-73.4-73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l128 128c12.5 12.5 32.8 12.5 45.3 0l128-128c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L288 274.7V32zM64 352c-35.3 0-64 28.7-64 64v32c0 35.3 28.7 64 64 64H448c35.3 0 64-28.7 64-64V416c0-35.3-28.7-64-64-64H346.5l-45.3 45.3c-25 25-65.5 25-90.5 0L165.5 352H64z"/></svg> ثبّت التطبيق</button></div>
+
             <!-- زر الواتساب -->
             <a href="https://wa.me/201145841110" target="_blank" rel="noopener noreferrer" 
                class="flex items-center justify-center gap-3 w-full bg-[#1ebd5d] hover:bg-[#19a450] text-white font-bold py-3.5 px-6 rounded-2xl transition duration-300 transform hover:-translate-y-1 shadow-[0_4px_15px_rgba(30,189,93,0.3)] text-lg">
@@ -230,5 +233,71 @@
             }
         })();
     </script>
+
+    <!-- زر تثبيت التطبيق + تعليمات لو المتصفح مش بيسمح -->
+    <style>
+        #installPill[hidden]{display:none!important}
+        @media (display-mode:standalone),(display-mode:minimal-ui),(display-mode:fullscreen),(display-mode:window-controls-overlay){#installPill{display:none!important}}
+    </style>
+    <div id="instHelpBox" class="fixed inset-0 z-[80] hidden">
+        <div class="absolute inset-0 bg-black/75" data-close></div>
+        <div class="absolute inset-x-3 bottom-3 max-w-md mx-auto bg-[#101a23] border border-white/10 rounded-2xl p-5 shadow-2xl">
+            <h3 class="font-black text-white mb-2">ثبّت سلطع برجر على موبايلك</h3>
+            <p id="instHelpText" class="text-sm text-slate-300 leading-relaxed"></p>
+            <p class="text-[11px] text-slate-500 mt-2">بعد كده هتلاقي المنيو على شاشة موبايلك زي أي أبليكيشن.</p>
+            <button type="button" data-close class="mt-4 w-full bg-[#ff6b00] text-white font-bold py-2.5 rounded-xl active:scale-[0.99] transition">تمام</button>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var pill = document.getElementById('installPill');
+            var box = document.getElementById('instHelpBox');
+            var txt = document.getElementById('instHelpText');
+            if (!pill || !box) return;
+            var deferred = null;
+            var standalone = false;
+            try {
+                standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+            } catch (e) {}
+            if (standalone) { pill.hidden = true; return; }
+            var ua = navigator.userAgent || '';
+            var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            function openHelp() {
+                txt.textContent = ios
+                    ? 'من سفاري: اضغط زر المشاركة ⤴ تحت، وبعدين «إضافة إلى الشاشة الرئيسية»، وبعدين «إضافة».'
+                    : 'من كروم: اضغط النقط التلاتة ⋮ فوق، وبعدين «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+                box.classList.remove('hidden');
+            }
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                deferred = e;
+            });
+            window.addEventListener('appinstalled', function () {
+                pill.hidden = true;
+                box.classList.add('hidden');
+            });
+            pill.addEventListener('click', function () {
+                if (deferred) {
+                    try {
+                        deferred.prompt();
+                        var choice = deferred.userChoice;
+                        deferred = null;
+                        if (choice && choice.then) { choice.then(function () {}); }
+                        return;
+                    } catch (e) { deferred = null; }
+                }
+                openHelp();
+            });
+            box.addEventListener('click', function (e) {
+                if (e.target === box || (e.target.closest && e.target.closest('[data-close]'))) {
+                    box.classList.add('hidden');
+                }
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') { box.classList.add('hidden'); }
+            });
+        })();
+    </script>
 </body>
+
 </html>

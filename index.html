@@ -282,10 +282,18 @@
                         deferred.prompt();
                         var choice = deferred.userChoice;
                         deferred = null;
-                        if (choice && choice.then) { choice.then(function () {}); }
-                        return;
+                        if (choice && choice.then) {
+                            choice.then(function (r) {
+                                if (r && r.outcome === 'accepted') {
+                                    pill.hidden = true;
+                                    box.classList.add('hidden');
+                                }
+                            });
+                        }
                     } catch (e) { deferred = null; }
                 }
+                // التعليمات بتظهر كمان، عشان لو المتصفح مخبي نافذة التثبيت
+                // الزائر يلاقي طريقة بيعملها بإيده بدل ما يدوس وملوش نتيجة
                 openHelp();
             });
             box.addEventListener('click', function (e) {

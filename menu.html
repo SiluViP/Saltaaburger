@@ -292,7 +292,7 @@
                             <span id="areaBtnText" class="truncate text-slate-500">اختار منطقة الدليفري</span>
                             <span class="flex items-center gap-2 shrink-0">
                                 <span id="areaBtnFee" class="hidden font-bold text-[#ff6b00]"></span>
-                                <svg id="areaChevron" class="text-xs text-slate-400 i-svg transition-transform" viewBox="0 0 512 512" width="1.0em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M233.4 105.4c12.5-12.5 32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L256 173.3 86.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l192-192z"/></svg>
+                                <svg id="areaChevron" class="text-xs text-slate-400 i-svg transition-transform rotate-180" viewBox="0 0 512 512" width="1.0em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M233.4 105.4c12.5-12.5 32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L256 173.3 86.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l192-192z"/></svg>
                             </span>
                         </button>
                         <div id="areaPanel" class="hidden mt-2 rounded-xl border border-white/10 bg-[#16212c] overflow-hidden">
@@ -743,7 +743,7 @@
         function openAreaPanel() {
             areaPanel.classList.remove('hidden');
             areaBtn.setAttribute('aria-expanded', 'true');
-            areaChevron.classList.add('rotate-180');
+            areaChevron.classList.remove('rotate-180');
             syncAreaBtn();
             var sel = areaList.querySelector('[aria-selected="true"]');
             if (sel && sel.scrollIntoView) { sel.scrollIntoView({ block: 'nearest' }); }
@@ -751,7 +751,7 @@
         function closeAreaPanel() {
             areaPanel.classList.add('hidden');
             areaBtn.setAttribute('aria-expanded', 'false');
-            areaChevron.classList.remove('rotate-180');
+            areaChevron.classList.add('rotate-180');
         }
         function chooseArea(name) {
             chosenArea = areaByName(name) ? name : '';

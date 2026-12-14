@@ -264,9 +264,19 @@
             </div>
             <div class="overflow-y-auto p-4 space-y-3">
                 <div id="cartLines" class="space-y-3"></div>
-                <div class="flex items-center justify-between pt-3 border-t border-white/10">
-                    <span class="font-black text-white">الإجمالي</span>
-                    <span id="sheetTotal" class="font-black text-[#ff6b00] text-lg">0 ج.م</span>
+                <div class="pt-3 border-t border-white/10 space-y-1">
+                    <div class="flex items-center justify-between text-sm text-slate-400">
+                        <span>المجموع</span>
+                        <span id="sheetSubtotal">0 ج.م</span>
+                    </div>
+                    <div class="flex items-center justify-between text-sm text-slate-400">
+                        <span id="deliveryLabel">الدليفري</span>
+                        <span id="sheetDelivery">اختار المنطقة</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-2">
+                        <span class="font-black text-white">الإجمالي</span>
+                        <span id="sheetTotal" class="font-black text-[#ff6b00] text-lg">0 ج.م</span>
+                    </div>
                 </div>
 
                 <div class="pt-2 space-y-2">
@@ -275,8 +285,22 @@
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
                     <input id="custPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم التليفون"
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
-                    <input id="custAddress" type="text" autocomplete="street-address" placeholder="العنوان"
-                           class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
+                    <!-- منطقة الدليفري -->
+                    <div>
+                        <button id="areaBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="areaPanel"
+                                class="w-full flex items-center justify-between gap-2 bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#ff6b00]/60">
+                            <span id="areaBtnText" class="truncate text-slate-500">اختار منطقة الدليفري</span>
+                            <span class="flex items-center gap-2 shrink-0">
+                                <span id="areaBtnFee" class="hidden font-bold text-[#ff6b00]"></span>
+                                <svg id="areaChevron" class="text-xs text-slate-400 i-svg transition-transform" viewBox="0 0 512 512" width="1.0em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M233.4 105.4c12.5-12.5 32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L256 173.3 86.6 342.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l192-192z"/></svg>
+                            </span>
+                        </button>
+                        <div id="areaPanel" class="hidden mt-2 rounded-xl border border-white/10 bg-[#16212c] overflow-hidden">
+                            <div id="areaList" role="listbox" aria-label="مناطق الدليفري وأسعار التوصيل" class="max-h-64 overflow-y-auto divide-y divide-white/5"></div>
+                        </div>
+                    </div>
+                    <textarea id="custAddress" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل: الشارع، رقم العمارة، علامة جنب البيت"
+                              class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
                     <textarea id="custNote" rows="2" placeholder="ملاحظة (اختياري)"
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
                     <p id="formError" class="hidden text-xs text-red-400 font-bold"></p>
@@ -304,6 +328,31 @@
         var CART_KEY = 'salta_cart_v1';
         var INFO_KEY = 'salta_order_info_v1';
         var WA = 'https://wa.me/201145841110';
+
+        // ═════════ مناطق الدليفري وأسعارها ═════════
+        // كل سطر = سعر واحد لمجموعة مناطق. عدّل اسم منطقة أو سعر من هنا وخلاص.
+        var DELIVERY_AREAS = [
+            { fee: 15, areas: ['الجمالية', 'المصرف', 'مستشفى الجمالية'] },
+            { fee: 20, areas: ['ميت شريف', 'عزبة عبده', 'عزبة عمر'] },
+            { fee: 25, areas: ['ميت مرجا', 'البصراط', 'المحلاويات', 'الفشالك'] },
+            { fee: 30, areas: ['أول الكفر الجديد', 'الموسي'] },
+            { fee: 35, areas: ['الكفر الجديد', 'القرمه', 'طريق المنزلة (القاعات)', 'ميت خضير', 'السحاره', 'العلوايه'] },
+            { fee: 45, areas: ['المنزلة', 'ميت سلسيل', 'اللسا', 'العامره', 'الجوابر'] },
+            { fee: 50, areas: ['اسكندريه', 'مصر الجديده', 'المأموريه'] },
+            { fee: 55, areas: ['جديده المنزله', 'الفروسات', 'السلام'] },
+            { fee: 65, areas: ['الكردي', 'قريه الاتحاد'] }
+        ];
+        // القائمة المسطّحة اللي بتتبني منها الاختيارات: كل منطقة ومعاها سعرها
+        var AREAS = [];
+        DELIVERY_AREAS.forEach(function (band) {
+            band.areas.forEach(function (name) { AREAS.push({ name: name, fee: band.fee }); });
+        });
+        function areaByName(name) {
+            for (var i = 0; i < AREAS.length; i++) {
+                if (AREAS[i].name === name) { return AREAS[i]; }
+            }
+            return null;
+        }
 
         function load(key, fallback) {
             try {
@@ -336,10 +385,20 @@
         var noteInput = document.getElementById('custNote');
         var formError = document.getElementById('formError');
         var sendBtn = document.getElementById('sendBtn');
+        var areaBtn = document.getElementById('areaBtn');
+        var areaBtnText = document.getElementById('areaBtnText');
+        var areaBtnFee = document.getElementById('areaBtnFee');
+        var areaChevron = document.getElementById('areaChevron');
+        var areaPanel = document.getElementById('areaPanel');
+        var areaList = document.getElementById('areaList');
+        var sheetSubtotal = document.getElementById('sheetSubtotal');
+        var sheetDelivery = document.getElementById('sheetDelivery');
+        var deliveryLabel = document.getElementById('deliveryLabel');
         var toastEl = document.getElementById('toast');
         var toastText = document.getElementById('toastText');
 
         var info = load(INFO_KEY, {}) || {};
+        var chosenArea = (info.area && areaByName(info.area)) ? info.area : '';
         nameInput.value = info.name || '';
         phoneInput.value = info.phone || '';
         addrInput.value = info.address || '';
@@ -374,6 +433,22 @@
         }
         function cartCount() {
             return cart.reduce(function (s, l) { return s + l.qty; }, 0);
+        }
+        function deliveryFee() {
+            var a = areaByName(chosenArea);
+            return a ? a.fee : 0;
+        }
+        function orderTotal() {
+            return cartTotal() + deliveryFee();
+        }
+        function saveInfo() {
+            save(INFO_KEY, {
+                name: nameInput.value,
+                phone: phoneInput.value,
+                area: chosenArea,
+                address: addrInput.value,
+                note: noteInput.value
+            });
         }
         function lineKey(l) { return l.id + '|' + (l.variant || ''); }
 
@@ -480,11 +555,13 @@
             var ph = cleanPhone(phoneInput.value);
             var ad = addrInput.value.trim();
             var nt = noteInput.value.trim();
+            var area = areaByName(chosenArea);
 
             var out = ['طلب جديد من موقع سلطع برجر', ''];
             if (nm) { out.push('الاسم: ' + nm); }
             if (ph) { out.push('التليفون: ' + ph); }
-            if (ad) { out.push('العنوان: ' + ad); }
+            if (area) { out.push('منطقة الدليفري: ' + area.name); }
+            if (ad) { out.push('العنوان بالتفصيل: ' + ad); }
             if (nt) { out.push('ملاحظة: ' + nt); }
             out.push('');
             cart.forEach(function (l, i) {
@@ -492,7 +569,9 @@
                          ' × ' + l.qty + ' = ' + money(l.price * l.qty));
             });
             out.push('');
-            out.push('الإجمالي: ' + money(cartTotal()));
+            out.push('المجموع: ' + money(cartTotal()));
+            out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()));
+            out.push('الإجمالي: ' + money(orderTotal()));
             return out.join('\n');
         }
 
@@ -506,8 +585,14 @@
             if (count > 0) { bar.classList.remove('hidden'); }
             else { bar.classList.add('hidden'); }
             barCount.textContent = count;
-            barTotal.textContent = money(total);
-            sheetTotal.textContent = money(total);
+            barTotal.textContent = money(orderTotal());
+            sheetSubtotal.textContent = money(total);
+            var chosen = areaByName(chosenArea);
+            deliveryLabel.textContent = chosen ? 'الدليفري (' + chosen.name + ')' : 'الدليفري';
+            sheetDelivery.textContent = chosen ? money(chosen.fee) : 'اختار المنطقة';
+            if (chosen) { sheetDelivery.classList.add('text-[#ff6b00]', 'font-bold'); }
+            else { sheetDelivery.classList.remove('text-[#ff6b00]', 'font-bold'); }
+            sheetTotal.textContent = money(orderTotal());
 
             var perItem = {};
             cart.forEach(function (l) { perItem[l.id] = (perItem[l.id] || 0) + l.qty; });
@@ -544,6 +629,7 @@
         function closeSheet() {
             sheet.classList.add('hidden');
             document.body.style.overflow = '';
+            closeAreaPanel();
         }
 
         document.addEventListener('click', function (e) {
@@ -584,9 +670,15 @@
                 phoneInput.focus();
                 return;
             }
+            if (!areaByName(chosenArea)) {
+                e.preventDefault();
+                showError('اختار منطقة الدليفري عشان نعرف نحسب التوصيل.');
+                openAreaPanel();
+                return;
+            }
             if (!addrInput.value.trim()) {
                 e.preventDefault();
-                showError('اكتب العنوان عشان نوصل الطلب.');
+                showError('اكتب العنوان بالتفصيل عشان نوصل الطلب.');
                 addrInput.focus();
                 return;
             }
@@ -596,15 +688,81 @@
 
         [nameInput, phoneInput, addrInput, noteInput].forEach(function (el) {
             el.addEventListener('input', function () {
-                save(INFO_KEY, {
-                    name: nameInput.value,
-                    phone: phoneInput.value,
-                    address: addrInput.value,
-                    note: noteInput.value
-                });
+                saveInfo();
                 hideError();
                 updateSendHref();
             });
+        });
+
+        // ═════════ اختيار منطقة الدليفري ═════════
+        function buildAreaList() {
+            areaList.innerHTML = '';
+            AREAS.forEach(function (a) {
+                var row = document.createElement('button');
+                row.type = 'button';
+                row.setAttribute('role', 'option');
+                row.setAttribute('data-area', a.name);
+                row.className = 'w-full flex items-center justify-between gap-3 px-4 py-3 text-sm text-white text-right hover:bg-white/5 active:bg-white/10 transition';
+                var nm = document.createElement('span');
+                nm.className = 'flex-1 min-w-0 truncate';
+                nm.textContent = a.name;
+                var fee = document.createElement('span');
+                fee.className = 'shrink-0 font-bold text-[#ff6b00]';
+                fee.textContent = money(a.fee);
+                row.appendChild(nm);
+                row.appendChild(fee);
+                row.addEventListener('click', function () { chooseArea(a.name); });
+                areaList.appendChild(row);
+            });
+            syncAreaBtn();
+        }
+
+        function syncAreaBtn() {
+            var a = areaByName(chosenArea);
+            if (a) {
+                areaBtnText.textContent = a.name;
+                areaBtnText.classList.remove('text-slate-500');
+                areaBtnFee.textContent = money(a.fee);
+                areaBtnFee.classList.remove('hidden');
+            } else {
+                areaBtnText.textContent = 'اختار منطقة الدليفري';
+                areaBtnText.classList.add('text-slate-500');
+                areaBtnFee.textContent = '';
+                areaBtnFee.classList.add('hidden');
+            }
+            var rows = areaList.querySelectorAll('[data-area]');
+            for (var i = 0; i < rows.length; i++) {
+                var on = rows[i].getAttribute('data-area') === chosenArea;
+                rows[i].setAttribute('aria-selected', on ? 'true' : 'false');
+                if (on) { rows[i].classList.add('bg-[#ff6b00]/10'); }
+                else { rows[i].classList.remove('bg-[#ff6b00]/10'); }
+            }
+        }
+
+        function openAreaPanel() {
+            areaPanel.classList.remove('hidden');
+            areaBtn.setAttribute('aria-expanded', 'true');
+            areaChevron.classList.add('rotate-180');
+            syncAreaBtn();
+            var sel = areaList.querySelector('[aria-selected="true"]');
+            if (sel && sel.scrollIntoView) { sel.scrollIntoView({ block: 'nearest' }); }
+        }
+        function closeAreaPanel() {
+            areaPanel.classList.add('hidden');
+            areaBtn.setAttribute('aria-expanded', 'false');
+            areaChevron.classList.remove('rotate-180');
+        }
+        function chooseArea(name) {
+            chosenArea = areaByName(name) ? name : '';
+            closeAreaPanel();
+            saveInfo();
+            hideError();
+            render();
+        }
+
+        areaBtn.addEventListener('click', function () {
+            if (areaPanel.classList.contains('hidden')) { openAreaPanel(); }
+            else { closeAreaPanel(); }
         });
 
         document.getElementById('clearCart').addEventListener('click', function () {
@@ -616,9 +774,12 @@
         });
 
         document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && !sheet.classList.contains('hidden')) { closeSheet(); }
+            if (e.key !== 'Escape') { return; }
+            if (!areaPanel.classList.contains('hidden')) { closeAreaPanel(); return; }
+            if (!sheet.classList.contains('hidden')) { closeSheet(); }
         });
 
+        buildAreaList();
         render();
     })();
     </script>

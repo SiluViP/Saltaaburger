@@ -281,9 +281,11 @@
 
                 <div class="pt-2 space-y-2">
                     <p class="text-xs text-slate-400">اكتب بياناتك عشان الطلب يوصل صح:</p>
-                    <input id="custName" type="text" autocomplete="name" placeholder="الاسم"
+                    <input id="custName" type="text" autocomplete="name" placeholder="الاسم ثلاثي (الاسم واسم الأب والعيلة)"
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
                     <input id="custPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم التليفون"
+                           class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
+                    <input id="custPhone2" type="tel" inputmode="tel" autocomplete="tel" placeholder="رقم تليفون إضافي (اختياري)"
                            class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
                     <!-- منطقة الدليفري -->
                     <div>
@@ -301,7 +303,7 @@
                     </div>
                     <textarea id="custAddress" rows="2" autocomplete="street-address" placeholder="العنوان بالتفصيل: الشارع، رقم العمارة، علامة جنب البيت"
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
-                    <textarea id="custNote" rows="2" placeholder="ملاحظة (اختياري)"
+                    <textarea id="custNote" rows="2" placeholder="ملاحظات على الأوردر"
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
                     <p id="formError" class="hidden text-xs text-red-400 font-bold"></p>
 
@@ -381,6 +383,7 @@
         var sheetTotal = document.getElementById('sheetTotal');
         var nameInput = document.getElementById('custName');
         var phoneInput = document.getElementById('custPhone');
+        var phone2Input = document.getElementById('custPhone2');
         var addrInput = document.getElementById('custAddress');
         var noteInput = document.getElementById('custNote');
         var formError = document.getElementById('formError');
@@ -401,6 +404,7 @@
         var chosenArea = (info.area && areaByName(info.area)) ? info.area : '';
         nameInput.value = info.name || '';
         phoneInput.value = info.phone || '';
+        phone2Input.value = info.phone2 || '';
         addrInput.value = info.address || '';
         noteInput.value = info.note || '';
 
@@ -445,6 +449,7 @@
             save(INFO_KEY, {
                 name: nameInput.value,
                 phone: phoneInput.value,
+                phone2: phone2Input.value,
                 area: chosenArea,
                 address: addrInput.value,
                 note: noteInput.value
@@ -553,6 +558,7 @@
         function buildMessage() {
             var nm = nameInput.value.trim();
             var ph = cleanPhone(phoneInput.value);
+            var ph2 = cleanPhone(phone2Input.value);
             var ad = addrInput.value.trim();
             var nt = noteInput.value.trim();
             var area = areaByName(chosenArea);
@@ -560,6 +566,7 @@
             var out = ['طلب جديد من موقع سلطع برجر', ''];
             if (nm) { out.push('الاسم: ' + nm); }
             if (ph) { out.push('التليفون: ' + ph); }
+            if (ph2) { out.push('تليفون إضافي: ' + ph2); }
             if (area) { out.push('منطقة الدليفري: ' + area.name); }
             if (ad) { out.push('العنوان بالتفصيل: ' + ad); }
             if (nt) { out.push('ملاحظة: ' + nt); }
@@ -659,6 +666,13 @@
                 nameInput.focus();
                 return;
             }
+            var nameWords = nameInput.value.trim().split(/\s+/).filter(function (w) { return w.length > 0; });
+            if (nameWords.length < 3) {
+                e.preventDefault();
+                showError('اكتب الاسم ثلاثي: الاسم واسم الأب واسم العيلة.');
+                nameInput.focus();
+                return;
+            }
             if (!phoneInput.value.trim()) {
                 e.preventDefault();
                 showError('اكتب رقم التليفون عشان نكلمك لو احتجنا.');
@@ -669,6 +683,12 @@
                 e.preventDefault();
                 showError('الرقم ناقص، اكتبه زي 01012345678.');
                 phoneInput.focus();
+                return;
+            }
+            if (phone2Input.value.trim() && !phoneLooksOk(phone2Input.value)) {
+                e.preventDefault();
+                showError('الرقم الإضافي ناقص، اكتبه زي 01012345678 أو سيب الخانة فاضية.');
+                phone2Input.focus();
                 return;
             }
             if (!areaByName(chosenArea)) {
@@ -687,7 +707,7 @@
             updateSendHref();
         });
 
-        [nameInput, phoneInput, addrInput, noteInput].forEach(function (el) {
+        [nameInput, phoneInput, phone2Input, addrInput, noteInput].forEach(function (el) {
             el.addEventListener('input', function () {
                 saveInfo();
                 hideError();

@@ -299,7 +299,7 @@
                         <span id="sheetDelivery">اختار المنطقة</span>
                     </div>
                     <div id="discountRow" class="hidden items-center justify-between text-sm">
-                        <span class="text-[#7ee2a8]"><span id="discountLabel">الخصم</span> <span id="discountCode" class="text-[11px] tracking-wider opacity-80"></span></span>
+                        <span class="text-[#7ee2a8]">الخصم <span id="discountCode" class="text-[11px] tracking-wider opacity-80"></span></span>
                         <span id="sheetDiscount" class="font-bold text-[#1ebd5d]">0 ج.م</span>
                     </div>
                     <div class="flex items-center justify-between pt-2">
@@ -486,7 +486,6 @@
         // ═════════ كود الخصم ═════════
         // الكود بيتأكد على السيرفر بتاعنا؛ الصفحة مابتقررش لوحدها.
         var COUPON_API = 'https://salta-coupons.silum775.workers.dev';
-        var MSG_DELIVERY_TAKEAWAY = 'كود الديليفري المجاني بيتطبق على طلبات الديليفري بس. رجّع الطلب ديليفري وهو هيرجع لوحده.';
         var coupon = null;        // { code, discount, claim }
         var couponBusy = false;
         var couponMsg = document.getElementById('couponMsg');
@@ -498,7 +497,6 @@
         var couponValueEl = document.getElementById('couponValue');
         var discountRow = document.getElementById('discountRow');
         var discountCode = document.getElementById('discountCode');
-        var discountLabel = document.getElementById('discountLabel');
         var sheetDiscount = document.getElementById('sheetDiscount');
 
         function newClaim() {
@@ -512,14 +510,8 @@
             }
             return out;
         }
-        function couponApplies() {
-            if (!coupon) { return false; }
-            if (coupon.type === 'delivery' && orderMode === 'takeaway') { return false; }
-            return true;
-        }
         function couponDiscount() {
-            if (!couponApplies()) { return 0; }
-            if (coupon.type === 'delivery') { return deliveryFee(); }
+            if (!coupon) { return 0; }
             return Math.max(0, Math.min(coupon.discount, cartTotal()));
         }
         function showCouponMsg(text, ok) {
@@ -535,16 +527,11 @@
             return fetch(COUPON_API + '/redeem', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code: code, claim: claim, mode: orderMode })
+                body: JSON.stringify({ code: code, claim: claim })
             }).then(function (r) { return r.json(); });
         }
         function setCoupon(answer, claim) {
-            coupon = {
-                code: answer.code,
-                type: answer.type === 'delivery' ? 'delivery' : 'amount',
-                discount: Math.round(Number(answer.discount) || 0),
-                claim: claim
-            };
+            coupon = { code: answer.code, discount: Math.round(Number(answer.discount) || 0), claim: claim };
             couponInput.value = '';
             saveInfo();
             render();
@@ -568,7 +555,7 @@
             askCoupon(raw, claim).then(function (r) {
                 if (r && r.ok) {
                     setCoupon(r, claim);
-                    showCouponMsg(r.type === 'delivery' ? 'الكود اتقبل: ديليفري مجانا' : 'الكود اتقبل: خصم ' + money(r.discount), true);
+                    showCouponMsg('الكود اتقبل: خصم ' + money(r.discount), true);
                 } else {
                     showCouponMsg((r && r.error) ? r.error : 'مش قادر أتأكد من الكود، حاول تاني.', false);
                 }
@@ -584,10 +571,8 @@
             var saved = info.coupon;
             if (!saved || !saved.code || !saved.claim) { return; }
             askCoupon(saved.code, saved.claim).then(function (r) {
-                if (!r || !r.ok) { clearCoupon(true); return; }
-                setCoupon(r, saved.claim);
-                if (r.type === 'delivery' && orderMode === 'takeaway') { showCouponMsg(MSG_DELIVERY_TAKEAWAY, false); }
-                else { showCouponMsg('كود ' + r.code + ' مطبّق.', true); }
+                if (r && r.ok) { setCoupon(r, saved.claim); showCouponMsg('كود ' + r.code + ' مطبّق.', true); }
+                else { clearCoupon(true); }
             }).catch(function () { clearCoupon(true); });
         }
         function saveInfo() {
@@ -599,7 +584,7 @@
                 area: chosenArea,
                 address: addrInput.value,
                 note: noteInput.value,
-                coupon: coupon ? { code: coupon.code, type: coupon.type, claim: coupon.claim, discount: coupon.discount } : null
+                coupon: coupon ? { code: coupon.code, claim: coupon.claim, discount: coupon.discount } : null
             });
         }
         function lineKey(l) { return l.id + '|' + (l.variant || ''); }
@@ -726,15 +711,11 @@
             });
             out.push('');
             out.push('المجموع: ' + money(cartTotal()));
-            var freeDelivery = !!(coupon && couponApplies() && coupon.type === 'delivery');
             if (!takeaway) {
-                out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()) +
-                         (freeDelivery ? ' · ديليفري مجانا' : ''));
+                out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()));
             }
             var disc = couponDiscount();
-            if (freeDelivery) {
-                out.push('كود الديليفري: ' + coupon.code);
-            } else if (coupon && disc > 0) {
+            if (coupon && disc > 0) {
                 out.push('كود الخصم: ' + coupon.code);
                 out.push('الخصم: -' + money(disc));
             }
@@ -761,31 +742,16 @@
             else { sheetDelivery.classList.remove('text-[#ff6b00]', 'font-bold'); }
             sheetTotal.textContent = money(orderTotal());
             var disc = couponDiscount();
-            var freeDelivery = !!(coupon && couponApplies() && coupon.type === 'delivery');
-            if (coupon && couponApplies()) {
+            if (coupon && disc > 0) {
                 couponForm.classList.add('hidden');
                 couponApplied.classList.remove('hidden');
                 couponApplied.classList.add('flex');
                 couponCodeEl.textContent = coupon.code;
-                couponValueEl.textContent = freeDelivery ? 'ديليفري مجانا' : money(disc);
-                if (disc > 0) {
-                    discountRow.classList.remove('hidden');
-                    discountRow.classList.add('flex');
-                    discountLabel.textContent = freeDelivery ? 'الخصم · ديليفري مجانا' : 'الخصم';
-                    discountCode.textContent = freeDelivery ? '' : coupon.code;
-                    sheetDiscount.textContent = '-' + money(disc);
-                } else {
-                    discountRow.classList.add('hidden');
-                    discountRow.classList.remove('flex');
-                }
-            } else if (coupon) {
-                couponForm.classList.add('hidden');
-                couponApplied.classList.remove('hidden');
-                couponApplied.classList.add('flex');
-                couponCodeEl.textContent = coupon.code;
-                couponValueEl.textContent = 'ديليفري مجانا · للديليفري بس';
-                discountRow.classList.add('hidden');
-                discountRow.classList.remove('flex');
+                couponValueEl.textContent = money(disc);
+                discountRow.classList.remove('hidden');
+                discountRow.classList.add('flex');
+                discountCode.textContent = coupon.code;
+                sheetDiscount.textContent = '-' + money(disc);
             } else {
                 couponForm.classList.remove('hidden');
                 couponApplied.classList.add('hidden');
@@ -1020,10 +986,6 @@
             orderMode = next;
             saveInfo();
             applyMode();
-            if (coupon && coupon.type === 'delivery') {
-                if (orderMode === 'takeaway') { showCouponMsg(MSG_DELIVERY_TAKEAWAY, false); }
-                else { showCouponMsg('كود الديليفري المجاني رجع شغال.', true); }
-            }
         }
         modeDeliveryBtn.addEventListener('click', function () { setMode('delivery'); });
         modeTakeawayBtn.addEventListener('click', function () { setMode('takeaway'); });

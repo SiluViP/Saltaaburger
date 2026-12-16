@@ -592,16 +592,11 @@
             if (!takeaway && ad) { out.push('العنوان بالتفصيل: ' + ad); }
             if (nt) { out.push('ملاحظة: ' + nt); }
             out.push('');
+            // الأسعار مش بتتبعت في رسالة واتساب: الأوردر بالتفاصيل بس، عشان محدش يعدّل في الأرقام.
             cart.forEach(function (l, i) {
                 out.push((i + 1) + ') ' + l.name + (l.variant ? ' (' + l.variant + ')' : '') +
-                         ' × ' + l.qty + ' = ' + money(l.price * l.qty));
+                         ' × ' + l.qty);
             });
-            out.push('');
-            out.push('المجموع: ' + money(cartTotal()));
-            if (!takeaway) {
-                out.push('الدليفري' + (area ? ' (' + area.name + ')' : '') + ': ' + money(deliveryFee()));
-            }
-            out.push('الإجمالي: ' + money(orderTotal()));
             return out.join('\n');
         }
 
@@ -1012,3 +1007,4 @@
 </body>
 
 </html>
+

@@ -283,10 +283,23 @@
                         <span id="deliveryLabel">الدليفري</span>
                         <span id="sheetDelivery">اختار المنطقة</span>
                     </div>
+                    <div id="discountRow" class="hidden items-center justify-between text-sm text-[#1ebd5d] font-bold">
+                        <span id="discountLabel">الخصم</span>
+                        <span id="sheetDiscount">0 ج.م</span>
+                    </div>
                     <div class="flex items-center justify-between pt-2">
                         <span class="font-black text-white">الإجمالي</span>
                         <span id="sheetTotal" class="font-black text-[#ff6b00] text-lg">0 ج.م</span>
                     </div>
+                </div>
+
+                <div class="pt-2">
+                    <div class="flex gap-2">
+                        <input id="couponInput" type="text" inputmode="text" autocapitalize="characters" placeholder="كود الخصم (اختياري)"
+                               class="flex-1 bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60">
+                        <button id="couponBtn" type="button" class="shrink-0 rounded-xl bg-[#ff6b00] text-white text-sm font-bold px-4 active:scale-95 transition">تطبيق</button>
+                    </div>
+                    <p id="couponMsg" class="hidden text-xs font-bold mt-1"></p>
                 </div>
 
                 <div class="pt-2 space-y-2">
@@ -319,13 +332,18 @@
                               class="w-full bg-[#1a2633] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#ff6b00]/60 resize-none"></textarea>
                     <p id="formError" class="hidden text-xs text-red-400 font-bold"></p>
 
-                    <a id="sendBtn" href="https://wa.me/201145841110" target="_blank" rel="noopener noreferrer"
-                       class="flex items-center justify-center gap-3 w-full bg-[#1ebd5d] active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl transition duration-300 shadow-[0_4px_15px_rgba(30,189,93,0.3)] text-base">
-                        <svg class="text-2xl i-svg" viewBox="0 0 448 512" width="0.875em" height="1em" fill="currentColor" aria-hidden="true" focusable="false"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg>
-                        أرسل الطلب على واتساب
-                    </a>
-                    <p class="text-[11px] text-slate-500 text-center leading-relaxed">
-                        هيتفتح واتساب والطلب مكتوب جاهز، اضغط إرسال في واتساب وخلاص.
+                    <button id="sendBtn" type="button"
+                       class="flex items-center justify-center gap-3 w-full bg-[#1ebd5d] active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl transition duration-300 shadow-[0_4px_15px_rgba(30,189,93,0.3)] text-base disabled:opacity-60">
+                        <span id="sendBtnText">إتمام الطلب</span>
+                    </button>
+                    <a id="waBtn" href="https://wa.me/201145841110" target="_blank" rel="noopener noreferrer" class="hidden"></a>
+                    <div id="sentPanel" class="hidden rounded-2xl border border-[#1ebd5d]/40 bg-[#1ebd5d]/10 p-4 text-center">
+                        <p class="text-[#1ebd5d] font-black text-lg">تم إرسال طلبك</p>
+                        <p id="sentOrder" class="text-xs text-slate-300 mt-1"></p>
+                        <p class="text-[11px] text-slate-400 mt-2">المطعم هيوصله الطلب في نفس اللحظة.</p>
+                    </div>
+                    <p id="sendHint" class="text-[11px] text-slate-500 text-center leading-relaxed">
+                        الطلب هيوصل المطعم على طول من غير ما تفتح واتساب.
                     </p>
                     <button id="clearCart" type="button" class="w-full text-xs text-slate-500 underline pt-1">
                         مسح الطلب
@@ -415,6 +433,22 @@
         var modeTakeawayBtn = document.getElementById('modeTakeaway');
         var toastEl = document.getElementById('toast');
         var toastText = document.getElementById('toastText');
+        var WORKER = 'https://salta-orders.silum775.workers.dev';
+        var COUPON_KEY = 'salta_coupon_v1';
+        var coupon = load(COUPON_KEY, null);
+        var sending = false;
+        var couponInput = document.getElementById('couponInput');
+        var couponBtn = document.getElementById('couponBtn');
+        var couponMsg = document.getElementById('couponMsg');
+        var discountRow = document.getElementById('discountRow');
+        var discountLabel = document.getElementById('discountLabel');
+        var sheetDiscount = document.getElementById('sheetDiscount');
+        var sentPanel = document.getElementById('sentPanel');
+        var sentOrder = document.getElementById('sentOrder');
+        var sendBtnText = document.getElementById('sendBtnText');
+        var sendHint = document.getElementById('sendHint');
+        var waBtn = document.getElementById('waBtn');
+        if (coupon && coupon.code) { couponInput.value = coupon.code; }
 
         var info = load(INFO_KEY, {}) || {};
         var chosenArea = (info.area && areaByName(info.area)) ? info.area : '';
@@ -460,8 +494,14 @@
             var a = areaByName(chosenArea);
             return a ? a.fee : 0;
         }
+        function couponDiscountNow() {
+            if (!coupon || !coupon.ok || !coupon.applicable) { return 0; }
+            if (coupon.type === 'delivery') { return orderMode === 'takeaway' ? 0 : deliveryFee(); }
+            return Math.min(coupon.discount || 0, cartTotal());
+        }
         function orderTotal() {
-            return cartTotal() + deliveryFee();
+            var t = cartTotal() + deliveryFee() - couponDiscountNow();
+            return t > 0 ? t : 0;
         }
         function saveInfo() {
             save(INFO_KEY, {
@@ -574,6 +614,126 @@
             return row;
         }
 
+        // ───────── الكوبون والإرسال على تليجرام ─────────
+        function showCouponMsg(text, good) {
+            if (!text) { couponMsg.classList.add('hidden'); couponMsg.textContent = ''; return; }
+            couponMsg.textContent = text;
+            couponMsg.classList.remove('hidden', 'text-[#1ebd5d]', 'text-red-400');
+            couponMsg.classList.add(good ? 'text-[#1ebd5d]' : 'text-red-400');
+        }
+
+        function applyCoupon() {
+            var code = (couponInput.value || '').trim().toUpperCase();
+            if (!code) {
+                coupon = null; save(COUPON_KEY, null); showCouponMsg('', true); render(); return;
+            }
+            couponBtn.disabled = true;
+            fetch(WORKER + '/coupon', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code, mode: orderMode, subtotal: cartTotal(), fee: deliveryFee() })
+            }).then(function (r) { return r.json(); }).then(function (j) {
+                couponBtn.disabled = false;
+                if (j && j.ok && j.applicable) {
+                    coupon = j; save(COUPON_KEY, j);
+                    showCouponMsg('تم تطبيق الكود: ' + j.message, true);
+                } else {
+                    coupon = null; save(COUPON_KEY, null);
+                    showCouponMsg((j && (j.error || j.message)) || 'الكود مش صحيح.', false);
+                }
+                render();
+            }).catch(function () {
+                couponBtn.disabled = false;
+                showCouponMsg('مش عارف أتأكد من الكود دلوقتي، جرب تاني.', false);
+                render();
+            });
+        }
+
+        function orderPayload() {
+            return {
+                items: cart.map(function (l) { return { id: l.id, variant: l.variant || '', qty: l.qty }; }),
+                mode: orderMode,
+                area: chosenArea,
+                name: nameInput.value.trim(),
+                phone: phoneInput.value.trim(),
+                phone2: phone2Input.value.trim(),
+                address: addrInput.value.trim(),
+                note: noteInput.value.trim(),
+                coupon: (coupon && coupon.ok) ? coupon.code : ''
+            };
+        }
+
+        function resetSendButton() {
+            sending = false;
+            sendBtn.disabled = false;
+            sendBtnText.textContent = 'إتمام الطلب';
+        }
+
+        function onSent(j) {
+            resetSendButton();
+            cart = []; save(CART_KEY, cart);
+            coupon = null; save(COUPON_KEY, null); couponInput.value = '';
+            showCouponMsg('', true);
+            sentOrder.textContent = 'رقم الطلب ' + (j.order || '');
+            sentPanel.classList.remove('hidden');
+            sendBtn.classList.add('hidden');
+            sendHint.classList.add('hidden');
+            waBtn.classList.add('hidden');
+            render();
+            window.setTimeout(function () {
+                sentPanel.classList.add('hidden');
+                sendBtn.classList.remove('hidden');
+                sendHint.classList.remove('hidden');
+                closeSheet();
+            }, 7000);
+        }
+
+        // لو السيرفر مش رادّ، الطلب بيتبعت واتساب زي الأول — مفيش أوردر بيضيع
+        function fallbackToWhatsApp() {
+            resetSendButton();
+            var url = WA + '?text=' + encodeURIComponent(buildMessage());
+            waBtn.setAttribute('href', url);
+            waBtn.className = 'flex items-center justify-center gap-3 w-full bg-[#1ebd5d] active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-2xl transition duration-300 shadow-[0_4px_15px_rgba(30,189,93,0.3)] text-base';
+            waBtn.textContent = 'أرسل الطلب على واتساب';
+            showError('مش عارف أبعت الطلب دلوقتي. اضغط الزرار الأخضر تحت عشان يتبعت على واتساب.');
+        }
+
+        function placeOrder() {
+            if (sending) { return; }
+            if (!cart.length) { showError('السلة فاضية، ضيف أصناف الأول.'); return; }
+            if (!nameInput.value.trim()) { showError('اكتب الاسم عشان نعرف الطلب لمين.'); nameInput.focus(); return; }
+            var nameWords = nameInput.value.trim().split(/\s+/).filter(function (w) { return w.length > 0; });
+            if (nameWords.length < 3) { showError('اكتب الاسم ثلاثي: الاسم واسم الأب واسم العيلة.'); nameInput.focus(); return; }
+            if (!phoneInput.value.trim()) { showError('اكتب رقم التليفون عشان نكلمك لو احتجنا.'); phoneInput.focus(); return; }
+            if (!phoneLooksOk(phoneInput.value)) { showError('الرقم ناقص، اكتبه زي 01012345678.'); phoneInput.focus(); return; }
+            if (phone2Input.value.trim() && !phoneLooksOk(phone2Input.value)) { showError('الرقم الإضافي ناقص، اكتبه زي 01012345678 أو سيب الخانة فاضية.'); phone2Input.focus(); return; }
+            if (orderMode === 'delivery' && !areaByName(chosenArea)) { showError('اختار منطقة الدليفري عشان نعرف نحسب التوصيل.'); openAreaPanel(); return; }
+            if (orderMode === 'delivery' && !addrInput.value.trim()) { showError('اكتب العنوان بالتفصيل عشان نوصل الطلب.'); addrInput.focus(); return; }
+
+            hideError();
+            waBtn.classList.add('hidden');
+            sending = true;
+            sendBtn.disabled = true;
+            sendBtnText.textContent = 'جاري إرسال الطلب...';
+
+            fetch(WORKER + '/order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderPayload())
+            }).then(function (r) {
+                return r.json().then(function (j) { return { status: r.status, body: j }; });
+            }).then(function (res) {
+                if (res.body && res.body.ok) { onSent(res.body); return; }
+                if (res.status >= 400 && res.status < 500) {
+                    resetSendButton();
+                    showError((res.body && res.body.error) || 'حصلت مشكلة في الطلب.');
+                    if (res.status === 409) { coupon = null; save(COUPON_KEY, null); couponInput.value = ''; render(); }
+                    return;
+                }
+                throw new Error('server');
+            }).catch(function () { fallbackToWhatsApp(); });
+        }
+
         function buildMessage() {
             var nm = nameInput.value.trim();
             var ph = cleanPhone(phoneInput.value);
@@ -601,7 +761,7 @@
         }
 
         function updateSendHref() {
-            sendBtn.setAttribute('href', WA + '?text=' + encodeURIComponent(buildMessage()));
+            waBtn.setAttribute('href', WA + '?text=' + encodeURIComponent(buildMessage()));
         }
 
         function render() {
@@ -618,6 +778,19 @@
             if (chosen) { sheetDelivery.classList.add('text-[#ff6b00]', 'font-bold'); }
             else { sheetDelivery.classList.remove('text-[#ff6b00]', 'font-bold'); }
             sheetTotal.textContent = money(orderTotal());
+            var disc = couponDiscountNow();
+            if (disc > 0) {
+                discountRow.classList.remove('hidden'); discountRow.classList.add('flex');
+                discountLabel.textContent = coupon.type === 'delivery' ? 'دليفري مجاني' : 'الخصم';
+                sheetDiscount.textContent = '-' + money(disc);
+            } else {
+                discountRow.classList.add('hidden'); discountRow.classList.remove('flex');
+            }
+            if (coupon && coupon.ok && coupon.type === 'delivery' && orderMode === 'takeaway') {
+                showCouponMsg('كود الدليفري المجاني مش بيتطبق على التيك اواي.', false);
+            } else if (coupon && coupon.ok && coupon.applicable) {
+                showCouponMsg('تم تطبيق الكود: ' + coupon.message, true);
+            }
             syncAreaBtn();
 
             var perItem = {};
@@ -673,56 +846,13 @@
         document.getElementById('sheetBackdrop').addEventListener('click', closeSheet);
 
         sendBtn.addEventListener('click', function (e) {
-            if (!cart.length) {
-                e.preventDefault();
-                showError('السلة فاضية، ضيف أصناف الأول.');
-                return;
-            }
-            if (!nameInput.value.trim()) {
-                e.preventDefault();
-                showError('اكتب الاسم عشان نعرف الطلب لمين.');
-                nameInput.focus();
-                return;
-            }
-            var nameWords = nameInput.value.trim().split(/\s+/).filter(function (w) { return w.length > 0; });
-            if (nameWords.length < 3) {
-                e.preventDefault();
-                showError('اكتب الاسم ثلاثي: الاسم واسم الأب واسم العيلة.');
-                nameInput.focus();
-                return;
-            }
-            if (!phoneInput.value.trim()) {
-                e.preventDefault();
-                showError('اكتب رقم التليفون عشان نكلمك لو احتجنا.');
-                phoneInput.focus();
-                return;
-            }
-            if (!phoneLooksOk(phoneInput.value)) {
-                e.preventDefault();
-                showError('الرقم ناقص، اكتبه زي 01012345678.');
-                phoneInput.focus();
-                return;
-            }
-            if (phone2Input.value.trim() && !phoneLooksOk(phone2Input.value)) {
-                e.preventDefault();
-                showError('الرقم الإضافي ناقص، اكتبه زي 01012345678 أو سيب الخانة فاضية.');
-                phone2Input.focus();
-                return;
-            }
-            if (orderMode === 'delivery' && !areaByName(chosenArea)) {
-                e.preventDefault();
-                showError('اختار منطقة الدليفري عشان نعرف نحسب التوصيل.');
-                openAreaPanel();
-                return;
-            }
-            if (orderMode === 'delivery' && !addrInput.value.trim()) {
-                e.preventDefault();
-                showError('اكتب العنوان بالتفصيل عشان نوصل الطلب.');
-                addrInput.focus();
-                return;
-            }
-            hideError();
-            updateSendHref();
+            e.preventDefault();
+            placeOrder();
+        });
+
+        couponBtn.addEventListener('click', function () { applyCoupon(); });
+        couponInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); }
         });
 
         [nameInput, phoneInput, phone2Input, addrInput, noteInput].forEach(function (el) {

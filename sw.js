@@ -1,80 +1,44 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v34-2026-12-17';
+const VERSION = 'salta-v36-2026-12-19';
 const CACHE = VERSION;
 
-const PAGES = ['./', 'index.html', 'menu.html'];
-const LOCAL_ASSETS = [
+/* Everything the site needs is served from this origin: no CDN dependencies. */
+const ASSETS = [
+  './',
   'manifest.webmanifest',
+  'css/app.css',
+  'js/app.js',
+  'fonts/cairo-ar.woff2',
+  'fonts/cairo-la.woff2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-192-maskable.png',
   'icons/icon-512-maskable.png',
   'icons/apple-touch-icon-180.png',
-  'images/logo.webp',
-  'images/hero.jpg',
-  'images/contact-card.jpg',
-  'images/menu-burgers.jpg',
-  'images/menu-meals.jpg'
+  'img/logo.png',
+  'img/hero-w.jpg',
+  'img/og-card.jpg',
+  'img/madam-lg-w.jpg',
+  'img/madam-w.jpg',
+  'img/mr-salta-lg-w.jpg',
+  'img/mr-salta-w.jpg',
+  'img/saree3-lg-w.jpg',
+  'img/saree3-w.jpg',
+  'img/shafiq-lg-w.jpg',
+  'img/shafiq-w.jpg',
+  'img/shamshon-lg-w.jpg',
+  'img/shamshon-w.jpg',
+  'img/spongebob-lg-w.jpg',
+  'img/spongebob-w.jpg'
 ];
-/* Scripts and stylesheets the pages load from CDNs. */
-const CDN_ASSETS = [
-  'https://cdn.tailwindcss.com'
-];
-/* Stylesheets whose url(...) files (webfonts) are cached too. */
-const CSS_ASSETS = [
-  'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap',
-  'https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;900&display=swap'
-];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
-
-async function putNoCors(cache, url) {
-  const response = await fetch(new Request(url, { mode: 'no-cors', cache: 'reload' }));
-  if (response) await cache.put(new Request(url, { mode: 'no-cors' }), response);
-}
-
-/* Cache a stylesheet and every font or image file it points at. */
-async function putCss(cache, url) {
-  let response;
-  try {
-    response = await fetch(new Request(url, { cache: 'reload' }));
-  } catch (error) {
-    await putNoCors(cache, url);
-    return;
-  }
-  if (!response || !response.ok) {
-    await putNoCors(cache, url);
-    return;
-  }
-  await cache.put(new Request(url), response.clone());
-  let text = '';
-  try {
-    text = await response.text();
-  } catch (error) {
-    return;
-  }
-  const files = [];
-  const pattern = /url\((['"]?)([^'")]+)\1\)/g;
-  let match;
-  while ((match = pattern.exec(text)) !== null) {
-    try {
-      const resolved = new URL(match[2], url).href;
-      if (resolved.indexOf('https://') === 0) files.push(resolved);
-    } catch (error) { /* ignore malformed url() */ }
-  }
-  await Promise.allSettled(files.map(function (file) { return putNoCors(cache, file); }));
-}
 
 self.addEventListener('install', function (event) {
   event.waitUntil((async function () {
     const cache = await caches.open(CACHE);
-    const jobs = []
-      .concat(PAGES.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }))
-      .concat(LOCAL_ASSETS.map(function (url) { return cache.add(new Request(url, { cache: 'reload' })); }))
-      .concat(CDN_ASSETS.map(function (url) { return putNoCors(cache, url); }))
-      .concat(CSS_ASSETS.map(function (url) { return putCss(cache, url); }));
-    // One unreachable CDN must not stop the install, the rest of the menu still works offline.
-    await Promise.allSettled(jobs);
+    await Promise.allSettled(ASSETS.map(function (url) {
+      return cache.add(new Request(url, { cache: 'reload' }));
+    }));
     await self.skipWaiting();
   })());
 });
@@ -89,12 +53,10 @@ self.addEventListener('activate', function (event) {
   })());
 });
 
-/* Pages: always try the network first so a visitor with a connection sees the current menu. */
+/* Pages: network first, so a visitor with a connection always sees the current menu. */
 async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
-    // A fresh Request with cache: 'reload' bypasses the browser HTTP cache, so GitHub Pages'
-    // 10 minute max-age cannot hand a visitor an old menu.
     const fresh = new Request(request.url, {
       cache: 'reload',
       credentials: 'same-origin',
@@ -108,7 +70,7 @@ async function networkFirst(request) {
   } catch (error) {
     const cached = await cache.match(request, { ignoreSearch: true });
     if (cached) return cached;
-    const fallback = (await cache.match('menu.html')) || (await cache.match('index.html'));
+    const fallback = await cache.match('./');
     if (fallback) return fallback;
     return new Response('', { status: 504, statusText: 'offline' });
   }
@@ -140,8 +102,5 @@ self.addEventListener('fetch', function (event) {
     event.respondWith(networkFirst(request));
     return;
   }
-  if (sameOrigin || CDN_HOSTS.indexOf(url.hostname) !== -1) {
-    event.respondWith(cacheFirst(request));
-  }
+  if (sameOrigin) event.respondWith(cacheFirst(request));
 });
-

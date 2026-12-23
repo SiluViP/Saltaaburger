@@ -15,7 +15,7 @@
    على الموقع الحقيقي (saltaburger.pages.dev) اللينك ده بيتجاهل تماماً. */
 window.SALTA_OFFERS = {
   mode: 'auto',
-  start: '2026-12-23T05:54:51Z',
-  end: '2026-12-23T05:57:51Z',
+  start: '2026-12-23T22:00:00Z',
+  end: '2026-12-25T22:00:00Z',
   previewHosts: ['preview.saltaburger.pages.dev']
 };

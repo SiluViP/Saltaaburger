@@ -69,6 +69,19 @@
   </header>
 
   <main>
+    <section class="hero-offers" id="heroOffers" aria-label="عروض الخميس والجمعة">
+      <article class="obanner" data-offer="seas" role="button" tabindex="0" aria-label="عرض أعالي البحار — اختار ٣ سندوتشات دبل بـ400 جنيه">
+        <img class="ob-img" src="img/offer-seas.jpg" alt="عرض أعالي البحار: أي 3 سندوتشات دبل من المنيو بـ400 جنيه، ما عدا مدام نفيخة بـ450" decoding="async">
+        <span class="ob-shine" aria-hidden="true"></span>
+        <span class="ob-cta"><svg width="14" height="14"><use href="#i-plus"/></svg> اختار الـ3</span>
+      </article>
+      <article class="obanner" data-offer="qursan" role="button" tabindex="0" aria-label="عرض القرصان — سندوتش دبل مع فرايز وكولا بـ180 جنيه">
+        <img class="ob-img" src="img/offer-qursan.jpg" alt="عرض القرصان: أي سندوتش دبل + فرايز وكولا بـ180 جنيه، ما عدا مدام نفيخة بـ200" decoding="async">
+        <span class="ob-shine" aria-hidden="true"></span>
+        <span class="ob-cta"><svg width="14" height="14"><use href="#i-plus"/></svg> اختار السندوتش</span>
+      </article>
+    </section>
+
     <section class="hero">
       <div class="hero-photo">
         <div class="hero-media" id="heroMedia"><img src="img/hero-w.jpg" alt="مستر سلطع — سماش برجر"></div>
@@ -199,8 +212,25 @@
   </div>
 </section>
 
+<section class="sheet" id="offerSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-head"><h3 id="osTitle">العرض</h3><button class="x" data-close><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-body osheet">
+    <p class="os-sub" id="osSub"></p>
+    <div class="os-prog" id="osProg" aria-hidden="true"></div>
+    <p class="os-count" id="osCount"></p>
+    <div class="os-list" id="osList"></div>
+    <div class="os-inc" id="osInc" hidden><svg width="14" height="14"><use href="#i-bolt"/></svg> ومعاه فرايز وكولا</div>
+    <p class="os-note" id="osNote"></p>
+  </div>
+  <div class="sheet-foot">
+    <button class="sheet-add" id="osAdd" disabled>ضيف للسلة · <span id="osTotal">0</span> ج.م</button>
+  </div>
+</section>
+
 <div class="toast" id="toast"><div id="toastMsg">تمت الإضافة</div></div>
 
+<script src="js/offers-config.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

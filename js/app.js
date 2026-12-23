@@ -465,8 +465,139 @@
     toastT = setTimeout(function () { t.classList.remove('on'); }, 1900);
   }
 
+
+  /* ---------- offer banners: عروض ٢٤ و٢٥ ديسمبر ---------- */
+  var OFFER_DEFS = {
+    seas: {
+      id:'seas', name:'عرض أعالي البحار', picks:3, base:400, madam:450,
+      img:'img/offer-seas.jpg',
+      sub:'اختار ٣ سندوتشات دبل من المنيو، والسعر بيتظبط لوحده.',
+      note:'أي اختيار فيه مدام نفيخة بيبقى 450 ج.م بدل 400.',
+      label:function (names) { return '٣ دبل · ' + names.join(' + '); }
+    },
+    qursan: {
+      id:'qursan', name:'عرض القرصان', picks:1, base:180, madam:200,
+      img:'img/offer-qursan.jpg',
+      sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
+      note:'لو اختارت مدام نفيخة بيبقى 200 ج.م بدل 180.',
+      includes:true,
+      label:function (names) { return 'دبل ' + names[0] + ' + فرايز وكولا'; }
+    }
+  };
+
+  function dblSize(it) {
+    var s = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
+    return s || it.sizes[0];
+  }
+  function offerPrice(def, picked) {
+    return picked.indexOf('madam') >= 0 ? def.madam : def.base;
+  }
+
+  var os = { def:null, picked:[], origin:null };
+
+  function openOffer(id, originEl) {
+    var def = OFFER_DEFS[id]; if (!def) return;
+    os = { def:def, picked:[], origin:originEl || null };
+    $('#osTitle').textContent = def.name;
+    $('#osSub').textContent = def.sub;
+    $('#osNote').textContent = def.note;
+    $('#osInc').hidden = !def.includes;
+    $('#osList').innerHTML = ITEMS.map(function (it) {
+      var s = dblSize(it);
+      return '<button class="osrow" type="button" data-ospick="' + it.id + '">' +
+        '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
+        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + s.p + ' ج.م</small></span>' +
+        '<span class="ostick"></span>' +
+      '</button>';
+    }).join('');
+    paintOffer();
+    openSheet($('#offerSheet'));
+  }
+
+  function paintOffer() {
+    var def = os.def; if (!def) return;
+    $$('#osList .osrow').forEach(function (row) {
+      var idx = os.picked.indexOf(row.getAttribute('data-ospick'));
+      row.classList.toggle('on', idx >= 0);
+      $('.ostick', row).textContent = idx < 0 ? '' : (def.picks > 1 ? String(idx + 1) : '✓');
+    });
+    var segs = [];
+    for (var i = 0; i < def.picks; i++) segs.push('<i class="' + (i < os.picked.length ? 'on' : '') + '"></i>');
+    $('#osProg').innerHTML = segs.join('');
+    $('#osCount').textContent = def.picks === 1
+      ? (os.picked.length ? 'تمام، كده العرض جاهز' : 'اختار سندوتش واحد')
+      : 'اختارت ' + os.picked.length + ' من ' + def.picks;
+    var full = os.picked.length === def.picks;
+    countTo($('#osTotal'), +$('#osTotal').textContent || 0, offerPrice(def, os.picked), 380);
+    var add = $('#osAdd');
+    add.disabled = !full;
+  }
+
+  document.addEventListener('click', function (e) {
+    var banner = e.target.closest('[data-offer]');
+    if (banner) { openOffer(banner.getAttribute('data-offer'), banner); return; }
+    var row = e.target.closest('[data-ospick]');
+    if (row) {
+      var def = os.def; if (!def) return;
+      var id = row.getAttribute('data-ospick');
+      var at = os.picked.indexOf(id);
+      if (at >= 0) os.picked.splice(at, 1);
+      else if (os.picked.length >= def.picks) {
+        toast(def.picks === 1 ? 'شيل اللي اختارته الأول' : 'اختارت ' + def.picks + ' خلاص، شيل واحد تبدّله');
+        return;
+      } else os.picked.push(id);
+      paintOffer();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var el = document.activeElement;
+    if (!el || !el.hasAttribute || !el.hasAttribute('data-offer')) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(el.getAttribute('data-offer'), el); }
+  });
+
+  $('#osAdd').addEventListener('click', function () {
+    var def = os.def;
+    if (!def || os.picked.length !== def.picks) return;
+    var names = os.picked.map(function (id) { return byId(id).name; });
+    var price = offerPrice(def, os.picked);
+    var origin = os.origin;
+    addLine(def.name, def.label(names), price, def.img, 1);
+    closeSheets();
+    fly(origin);
+  });
+
+  function offersLive() {
+    var cfg = window.SALTA_OFFERS || {};
+    var mode = String(cfg.mode || 'auto').toLowerCase();
+    var q = (location.search.match(/[?&]offers=(on|off|1|0)/i) || [])[1];
+    if (q) mode = /^(on|1)$/i.test(q) ? 'on' : 'off';
+    if (mode === 'on') return true;
+    if (mode === 'off') return false;
+    var s = Date.parse(cfg.start || '2026-12-24T00:00:00');
+    var e = Date.parse(cfg.end || '2026-12-26T00:00:00');
+    if (isNaN(s) || isNaN(e)) return false;
+    var now = Date.now();
+    return now >= s && now < e;
+  }
+
+  function initOffers() {
+    document.body.classList.toggle('offers-live', offersLive());
+    var cfg = window.SALTA_OFFERS || {};
+    var e = Date.parse(cfg.end || '');
+    if (!isNaN(e)) {
+      var ms = e - Date.now();
+      if (ms > 0 && ms < 2147000000) {
+        setTimeout(function () {
+          document.body.classList.toggle('offers-live', offersLive());
+          paintCart();
+        }, ms + 1200);
+      }
+    }
+  }
+
   /* ---------- boot ---------- */
-  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); paintCart(); observeReveals();
+  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
   window.addEventListener('load', function () {
     setTimeout(function () { $('#loader').classList.add('done'); }, 650);
   });

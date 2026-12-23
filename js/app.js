@@ -414,6 +414,7 @@
 
   /* ---------- send ---------- */
   $('#send').addEventListener('click', function () {
+    if (dropExpiredOffers(true)) return;
     var list = cartList();
     if (!list.length) { toast('السلة فاضية'); return; }
     var name = $('#cname').value.trim();
@@ -465,8 +466,273 @@
     toastT = setTimeout(function () { t.classList.remove('on'); }, 1900);
   }
 
+
+  /* ---------- offer banners: عروض ٢٤ و٢٥ ديسمبر ---------- */
+  var OFFER_EXCLUDED = 'madam';   // مدام نفيخة مش داخلة في أي عرض
+  var OFFER_DEFS = {
+    seas: {
+      id:'seas', name:'عرض أعالي البحار', picks:3, base:400,
+      img:'img/offer-seas.jpg',
+      sub:'اختار 3 سندوتشات دبل من المنيو — وينفع تكرر نفس السندوتش.',
+      cta:'اختار الـ3 سندوتشات', ctaSub:'من 400 ج.م',
+      note:'مدام نفيخة غير متاحة في العرض.',
+      label:function (parts) { return '3 دبل · ' + parts.join(' + '); }
+    },
+    qursan: {
+      id:'qursan', name:'عرض القرصان', picks:1, base:180,
+      img:'img/offer-qursan.jpg',
+      sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
+      cta:'اختار السندوتش', ctaSub:'من 180 ج.م',
+      note:'مدام نفيخة غير متاحة في العرض.',
+      includes:true,
+      label:function (parts) { return 'دبل ' + parts[0] + ' + فرايز وكولا'; }
+    }
+  };
+
+  function dblSize(it) {
+    var s = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
+    return s || it.sizes[0];
+  }
+  function offerPrice(def) { return def.base; }
+
+  var os = { def:null, picked:[], origin:null };
+
+  function openOffer(id, originEl) {
+    var def = OFFER_DEFS[id]; if (!def) return;
+    os = { def:def, picked:[], origin:originEl || null };
+    $('#osTitle').textContent = def.name;
+    $('#osSub').textContent = def.sub;
+    $('#osNote').textContent = def.note;
+    $('#osInc').hidden = !def.includes;
+    $('#osList').innerHTML = ITEMS.filter(function (it) { return it.id !== OFFER_EXCLUDED; }).map(function (it) {
+      var s = dblSize(it);
+      return '<div class="osrow" role="button" tabindex="0" data-ospick="' + it.id + '">' +
+        '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
+        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + s.p + ' ج.م</small></span>' +
+        '<button class="osminus" type="button" data-osminus="' + it.id + '" aria-label="شيل واحد" hidden>−</button>' +
+        '<span class="ostick"></span>' +
+      '</div>';
+    }).join('');
+    paintOffer();
+    openSheet($('#offerSheet'));
+  }
+
+  function pickCount(id) {
+    return os.picked.filter(function (x) { return x === id; }).length;
+  }
+
+  function paintOffer() {
+    var def = os.def; if (!def) return;
+    $$('#osList .osrow').forEach(function (row) {
+      var c = pickCount(row.getAttribute('data-ospick'));
+      row.classList.toggle('on', c > 0);
+      $('.ostick', row).textContent = c > 0 ? String(c) : '';
+      $('.osminus', row).hidden = c === 0;
+    });
+    var segs = [];
+    for (var i = 0; i < def.picks; i++) segs.push('<i class="' + (i < os.picked.length ? 'on' : '') + '"></i>');
+    $('#osProg').innerHTML = segs.join('');
+    $('#osCount').textContent = def.picks === 1
+      ? (os.picked.length ? 'تمام' : 'اختار سندوتش واحد')
+      : 'اخترت ' + os.picked.length + ' من ' + def.picks;
+    var full = os.picked.length === def.picks;
+    countTo($('#osTotal'), +$('#osTotal').textContent || 0, offerPrice(def, os.picked), 380);
+    var add = $('#osAdd');
+    add.disabled = !full;
+  }
+
+  document.addEventListener('click', function (e) {
+    var banner = e.target.closest('[data-offer]');
+    if (banner) {
+      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      openOffer(banner.getAttribute('data-offer'), banner);
+      return;
+    }
+    var minus = e.target.closest('[data-osminus]');
+    if (minus) {
+      var mid = minus.getAttribute('data-osminus');
+      var at = os.picked.lastIndexOf(mid);
+      if (at >= 0) os.picked.splice(at, 1);
+      paintOffer();
+      return;
+    }
+    var row = e.target.closest('[data-ospick]');
+    if (row) {
+      var def = os.def; if (!def) return;
+      var id = row.getAttribute('data-ospick');
+      if (os.picked.length >= def.picks) {
+        toast(def.picks === 1 ? 'العرض سندوتش واحد بس' : 'اخترت ' + def.picks + ' خلاص، شيل واحد الأول');
+        return;
+      }
+      os.picked.push(id);
+      paintOffer();
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    var el = document.activeElement;
+    if (!el || !el.hasAttribute) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (el.hasAttribute('data-offer')) {
+      e.preventDefault();
+      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      openOffer(el.getAttribute('data-offer'), el);
+    }
+    else if (el.hasAttribute('data-ospick')) { e.preventDefault(); el.click(); }
+  });
+
+  $('#osAdd').addEventListener('click', function () {
+    var def = os.def;
+    if (!def || os.picked.length !== def.picks) return;
+    if (!offersLive()) { closeSheets(); toast('العرض خلص'); return; }
+    var counts = {}, order = [];
+    os.picked.forEach(function (id) {
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    var parts = order.map(function (id) {
+      var n = byId(id).name;
+      return counts[id] > 1 ? n + ' ×' + counts[id] : n;
+    });
+    var price = offerPrice(def);
+    var origin = os.origin;
+    addLine(def.name, def.label(parts), price, def.img, 1);
+    closeSheets();
+    fly(origin);
+  });
+
+  var OFFER_NAMES = {};
+  Object.keys(OFFER_DEFS).forEach(function (k) { OFFER_NAMES[OFFER_DEFS[k].name] = true; });
+  function isOfferLine(l) { return !!(l && OFFER_NAMES[l.name]); }
+
+  /* الساعة كلها بتتحسب بالتوقيت العالمي في الإعدادات، فمفيش اعتماد على توقيت
+     جهاز الزبون: الفتح ٢٤ ديسمبر ٠٠:٠٠ القاهرة، والقفل ٢٦ ديسمبر ٠٠:٠٠ القاهرة. */
+  function offersWindow() {
+    var cfg = window.SALTA_OFFERS || {};
+    return { s: Date.parse(cfg.start || ''), e: Date.parse(cfg.end || '') };
+  }
+
+  /* ?offers= بيشتغل على عنوان المعاينة بس، واللينك الحقيقي بيتجاهله. */
+  function overrideMode() {
+    var cfg = window.SALTA_OFFERS || {};
+    var hosts = cfg.previewHosts || [];
+    if (hosts.indexOf(location.hostname) < 0) return '';
+    var q = (location.search.match(/[?&]offers=(on|off|1|0)/i) || [])[1];
+    if (!q) return '';
+    return /^(on|1)$/i.test(q) ? 'on' : 'off';
+  }
+
+  /* before = تيزر (البوسترات ظاهرة بس مش بتشتغل) · live = العرض شغّال · after = خلص */
+  function offersState() {
+    var cfg = window.SALTA_OFFERS || {};
+    var mode = overrideMode() || String(cfg.mode || 'auto').toLowerCase();
+    if (mode === 'on') return 'live';
+    if (mode === 'off') return 'after';
+    var w = offersWindow();
+    if (isNaN(w.s) || isNaN(w.e)) return 'after';
+    var now = Date.now();
+    if (now < w.s) return 'before';
+    if (now < w.e) return 'live';
+    return 'after';
+  }
+  function offersLive() { return offersState() === 'live'; }
+
+  /* أي سطر عرض قعد في السلة بعد ما الوقت خلص بيتشال، ومينفعش يتبعت. */
+  function dropExpiredOffers(announce) {
+    if (offersLive()) return false;
+    var dropped = 0;
+    Object.keys(cart).forEach(function (k) {
+      if (isOfferLine(cart[k])) { delete cart[k]; dropped++; }
+    });
+    if (!dropped) return false;
+    paintCart();
+    if (announce) toast('العرض خلص — شيلناه من السلة');
+    return true;
+  }
+
+  /* بداية ونهاية العرض بيتشافوا وهما مفتوحين كمان، من غير ما الزبون يعمل ريفريش. */
+  var boundaryTimer;
+  function scheduleBoundary() {
+    clearTimeout(boundaryTimer);
+    var w = offersWindow();
+    if (isNaN(w.s) || isNaN(w.e)) return;
+    var now = Date.now();
+    var next = now < w.s ? w.s : (now < w.e ? w.e : 0);
+    if (!next) return;
+    var ms = next - now + 1500;
+    if (ms <= 0 || ms >= 2147000000) return;
+    boundaryTimer = setTimeout(function () {
+      paintOfferState();
+      if (offersState() !== 'live') { closeSheets(); dropExpiredOffers(true); }
+      scheduleBoundary();
+    }, ms);
+  }
+
+  /* ---------- teaser countdown ---------- */
+  var cdTimer = null;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function setCd(id, val, hide) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = pad2(val);
+    var cell = el.parentNode;
+    if (cell) cell.classList.toggle('off', !!hide);
+  }
+  function tickCountdown() {
+    var w = offersWindow();
+    var left = w.s - Date.now();
+    if (left <= 0) {
+      stopCountdown();
+      paintOfferState();
+      scheduleBoundary();
+      return;
+    }
+    var t = Math.floor(left / 1000);
+    var d = Math.floor(t / 86400);
+    setCd('cdD', d, d === 0);
+    setCd('cdH', Math.floor((t % 86400) / 3600));
+    setCd('cdM', Math.floor((t % 3600) / 60));
+    setCd('cdS', t % 60);
+  }
+  function startCountdown() {
+    if (cdTimer) return;
+    tickCountdown();
+    cdTimer = setInterval(tickCountdown, 1000);
+  }
+  function stopCountdown() {
+    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+  }
+
+  function paintOfferState() {
+    var st = offersState();
+    var live = st === 'live';
+    document.body.classList.toggle('offers-teaser', st === 'before');
+    document.body.classList.toggle('offers-live', live);
+    var teaser = $('#obTeaser');
+    if (teaser) teaser.hidden = st !== 'before';
+    $$('.obanner').forEach(function (b) {
+      var def = OFFER_DEFS[b.getAttribute('data-offer')];
+      if (!def) return;
+      var t = $('.ob-txt', b);
+      if (t) {
+        $('b', t).textContent = live ? def.cta : 'يبدأ الخميس الساعة 2 العصر';
+        $('small', t).textContent = live ? def.ctaSub : 'استنى العرض';
+      }
+      var plus = $('.ob-plus', b);
+      if (plus) plus.classList.toggle('locked', !live);
+      b.setAttribute('aria-disabled', live ? 'false' : 'true');
+    });
+    if (st === 'before') startCountdown(); else stopCountdown();
+  }
+
+  function initOffers() {
+    paintOfferState();
+    if (offersState() === 'after') dropExpiredOffers(false);
+    scheduleBoundary();
+  }
+
   /* ---------- boot ---------- */
-  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); paintCart(); observeReveals();
+  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
   window.addEventListener('load', function () {
     setTimeout(function () { $('#loader').classList.add('done'); }, 650);
   });

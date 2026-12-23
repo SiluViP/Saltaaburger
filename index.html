@@ -69,6 +69,34 @@
   </header>
 
   <main>
+    <section class="hero-offers" id="heroOffers" aria-label="عروض الخميس والجمعة">
+      <div class="ob-teaser" id="obTeaser" hidden>
+        <p class="ob-t1">العرض يبدأ الخميس الساعة 2 العصر</p>
+        <div class="ob-cd" id="obCd" role="timer" aria-live="off">
+          <div class="ob-cd-cell" id="cdDCell"><b id="cdD">0</b><small>يوم</small></div>
+          <div class="ob-cd-cell"><b id="cdH">0</b><small>ساعة</small></div>
+          <div class="ob-cd-cell"><b id="cdM">0</b><small>دقيقة</small></div>
+          <div class="ob-cd-cell"><b id="cdS">0</b><small>ثانية</small></div>
+        </div>
+      </div>
+      <article class="obanner" data-offer="seas" role="button" tabindex="0" aria-label="عرض أعالي البحار — اختار ٣ سندوتشات دبل بـ400 جنيه">
+        <img class="ob-img" src="img/offer-seas.jpg" alt="عرض أعالي البحار: أي 3 سندوتشات دبل من المنيو بـ400 جنيه، مدام نفيخة غير متاح في العرض" decoding="async">
+        <span class="ob-shine" aria-hidden="true"></span>
+        <span class="ob-bar">
+          <span class="ob-plus"><svg width="15" height="15"><use href="#i-plus"/></svg></span>
+          <span class="ob-txt"><b>اختار الـ3 سندوتشات</b><small>من 400 ج.م</small></span>
+        </span>
+      </article>
+      <article class="obanner" data-offer="qursan" role="button" tabindex="0" aria-label="عرض القرصان — سندوتش دبل مع فرايز وكولا بـ180 جنيه">
+        <img class="ob-img" src="img/offer-qursan.jpg" alt="عرض القرصان: أي سندوتش دبل + فرايز وكولا بـ180 جنيه، مدام نفيخة بالكومبو بـ200" decoding="async">
+        <span class="ob-shine" aria-hidden="true"></span>
+        <span class="ob-bar">
+          <span class="ob-plus"><svg width="15" height="15"><use href="#i-plus"/></svg></span>
+          <span class="ob-txt"><b>اختار السندوتش</b><small>من 180 ج.م</small></span>
+        </span>
+      </article>
+    </section>
+
     <section class="hero">
       <div class="hero-photo">
         <div class="hero-media" id="heroMedia"><img src="img/hero-w.jpg" alt="مستر سلطع — سماش برجر"></div>
@@ -190,7 +218,7 @@
     </div>
     <div class="field"><label>الاسم ثلاثي</label><input id="cname" placeholder="الاسم ثلاثي"></div>
     <div class="field"><label>الموبايل</label><input id="cphone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
-    <div class="field"><label>موبايل تاني <span class="opt">اختياري</span></label><input id="cphone2" inputmode="tel" placeholder="لو تحب نكلم رقم تاني"></div>
+    <div class="field"><label>رقم آخر للتواصل <span class="opt">اختياري</span></label><input id="cphone2" inputmode="tel" placeholder=""></div>
     <div class="field"><label>ملاحظات على الأوردر</label><textarea id="cnotes" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
     <div class="sum"><span>الأصناف</span><b id="subTotal">0 ج.م</b></div>
     <div class="sum" id="feeRow"><span>التوصيل</span><b id="feeVal">0 ج.م</b></div>
@@ -199,8 +227,25 @@
   </div>
 </section>
 
+<section class="sheet" id="offerSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-head"><h3 id="osTitle">العرض</h3><button class="x" data-close><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-body osheet">
+    <p class="os-sub" id="osSub"></p>
+    <div class="os-prog" id="osProg" aria-hidden="true"></div>
+    <p class="os-count" id="osCount"></p>
+    <div class="os-list" id="osList"></div>
+    <div class="os-inc" id="osInc" hidden><svg width="14" height="14"><use href="#i-bolt"/></svg> ومعاه فرايز وكولا</div>
+    <p class="os-note" id="osNote"></p>
+  </div>
+  <div class="sheet-foot">
+    <button class="sheet-add" id="osAdd" disabled>ضيف للسلة · <span id="osTotal">0</span> ج.م</button>
+  </div>
+</section>
+
 <div class="toast" id="toast"><div id="toastMsg">تمت الإضافة</div></div>
 
+<script src="js/offers-config.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

@@ -471,15 +471,15 @@
     seas: {
       id:'seas', name:'عرض أعالي البحار', picks:3, base:400, madam:450,
       img:'img/offer-seas.jpg',
-      sub:'اختار ٣ سندوتشات دبل من المنيو، والسعر بيتظبط لوحده.',
+      sub:'اختار 3 سندوتشات دبل من المنيو، والسعر بيتظبط لوحده.',
       note:'أي اختيار فيه مدام نفيخة بيبقى 450 ج.م بدل 400.',
-      label:function (names) { return '٣ دبل · ' + names.join(' + '); }
+      label:function (names) { return '3 دبل · ' + names.join(' + '); }
     },
     qursan: {
       id:'qursan', name:'عرض القرصان', picks:1, base:180, madam:200,
       img:'img/offer-qursan.jpg',
       sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
-      note:'لو اختارت مدام نفيخة بيبقى 200 ج.م بدل 180.',
+      note:'لو اخترت مدام نفيخة بيبقى 200 ج.م بدل 180.',
       includes:true,
       label:function (names) { return 'دبل ' + names[0] + ' + فرايز وكولا'; }
     }
@@ -525,8 +525,8 @@
     for (var i = 0; i < def.picks; i++) segs.push('<i class="' + (i < os.picked.length ? 'on' : '') + '"></i>');
     $('#osProg').innerHTML = segs.join('');
     $('#osCount').textContent = def.picks === 1
-      ? (os.picked.length ? 'تمام، كده العرض جاهز' : 'اختار سندوتش واحد')
-      : 'اختارت ' + os.picked.length + ' من ' + def.picks;
+      ? (os.picked.length ? 'تمام' : 'اختار سندوتش واحد')
+      : 'اخترت ' + os.picked.length + ' من ' + def.picks;
     var full = os.picked.length === def.picks;
     countTo($('#osTotal'), +$('#osTotal').textContent || 0, offerPrice(def, os.picked), 380);
     var add = $('#osAdd');
@@ -543,7 +543,7 @@
       var at = os.picked.indexOf(id);
       if (at >= 0) os.picked.splice(at, 1);
       else if (os.picked.length >= def.picks) {
-        toast(def.picks === 1 ? 'شيل اللي اختارته الأول' : 'اختارت ' + def.picks + ' خلاص، شيل واحد تبدّله');
+        toast(def.picks === 1 ? 'شيل اللي اخترته الأول' : 'اخترت ' + def.picks + ' خلاص، شيل واحد تبدّله');
         return;
       } else os.picked.push(id);
       paintOffer();

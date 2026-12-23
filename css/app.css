@@ -472,8 +472,25 @@ footer .note a{color:var(--orange-2);text-decoration:none;border-bottom:1px dott
 .hero-offers{padding:78px var(--pad) 0;display:none;position:relative}
 .hero-offers::before{content:"";position:absolute;top:36px;inset-inline:0;height:380px;pointer-events:none;
   background:radial-gradient(60% 50% at 50% 20%,rgba(255,106,0,.22),transparent 72%);filter:blur(12px)}
-body.offers-live .hero-offers{display:block}
-body.offers-live .hero{display:none}
+body.offers-live .hero-offers,body.offers-teaser .hero-offers{display:block}
+body.offers-live .hero,body.offers-teaser .hero{display:none}
+
+/* ---------- teaser + countdown (before the start) ---------- */
+.ob-teaser{margin-bottom:14px;padding:14px 15px 13px;border-radius:22px;position:relative;overflow:hidden;
+  background:radial-gradient(120% 140% at 100% 0%,rgba(255,140,40,.22),transparent 60%),linear-gradient(160deg,#1b1207,#0d0a05);
+  border:1px solid rgba(255,190,110,.3);box-shadow:0 34px 54px -44px #000;
+  animation:obIn .9s var(--ease) both}
+.ob-teaser[hidden]{display:none}
+.ob-t1{font-size:13.5px;font-weight:900;color:#ffe9c2;text-align:center;letter-spacing:-.2px;line-height:1.5}
+.ob-cd{display:flex;justify-content:center;gap:7px;margin-top:11px;direction:ltr}
+.ob-cd-cell{flex:1;max-width:74px;padding:8px 4px 7px;border-radius:14px;text-align:center;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,190,110,.22)}
+.ob-cd-cell b{display:block;font-size:21px;font-weight:900;color:#ffd166;line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.ob-cd-cell small{display:block;margin-top:5px;font-size:9px;font-weight:800;color:#b9a273}
+.ob-cd-cell.off{display:none}
+.ob-plus.locked{background:rgba(255,255,255,.09);color:#b9a273;box-shadow:none;animation:none}
+.obanner[aria-disabled="true"]{cursor:default}
 
 .obanner{position:relative;display:block;width:100%;border-radius:26px;overflow:hidden;cursor:pointer;
   border:1px solid rgba(255,190,110,.3);background:#0d131f;margin-bottom:14px;

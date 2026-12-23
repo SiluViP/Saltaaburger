@@ -70,6 +70,15 @@
 
   <main>
     <section class="hero-offers" id="heroOffers" aria-label="عروض الخميس والجمعة">
+      <div class="ob-teaser" id="obTeaser" hidden>
+        <p class="ob-t1">العرض يبدأ الخميس الساعة 2 العصر</p>
+        <div class="ob-cd" id="obCd" role="timer" aria-live="off">
+          <div class="ob-cd-cell" id="cdDCell"><b id="cdD">0</b><small>يوم</small></div>
+          <div class="ob-cd-cell"><b id="cdH">0</b><small>ساعة</small></div>
+          <div class="ob-cd-cell"><b id="cdM">0</b><small>دقيقة</small></div>
+          <div class="ob-cd-cell"><b id="cdS">0</b><small>ثانية</small></div>
+        </div>
+      </div>
       <article class="obanner" data-offer="seas" role="button" tabindex="0" aria-label="عرض أعالي البحار — اختار ٣ سندوتشات دبل بـ400 جنيه">
         <img class="ob-img" src="img/offer-seas.jpg" alt="عرض أعالي البحار: أي 3 سندوتشات دبل من المنيو بـ400 جنيه، مدام نفيخة غير متاح في العرض" decoding="async">
         <span class="ob-shine" aria-hidden="true"></span>
@@ -209,7 +218,7 @@
     </div>
     <div class="field"><label>الاسم ثلاثي</label><input id="cname" placeholder="الاسم ثلاثي"></div>
     <div class="field"><label>الموبايل</label><input id="cphone" inputmode="tel" placeholder="01xxxxxxxxx"></div>
-    <div class="field"><label>موبايل تاني <span class="opt">اختياري</span></label><input id="cphone2" inputmode="tel" placeholder="لو تحب نكلم رقم تاني"></div>
+    <div class="field"><label>رقم آخر لسرعة التواصل <span class="opt">اختياري</span></label><input id="cphone2" inputmode="tel" placeholder="لو تحب نكلم رقم تاني"></div>
     <div class="field"><label>ملاحظات على الأوردر</label><textarea id="cnotes" placeholder="أي تفاصيل تحب تضيفها"></textarea></div>
     <div class="sum"><span>الأصناف</span><b id="subTotal">0 ج.م</b></div>
     <div class="sum" id="feeRow"><span>التوصيل</span><b id="feeVal">0 ج.م</b></div>

@@ -414,6 +414,7 @@
 
   /* ---------- send ---------- */
   $('#send').addEventListener('click', function () {
+    if (dropExpiredOffers(true)) return;
     var list = cartList();
     if (!list.length) { toast('السلة فاضية'); return; }
     var name = $('#cname').value.trim();
@@ -559,6 +560,7 @@
   $('#osAdd').addEventListener('click', function () {
     var def = os.def;
     if (!def || os.picked.length !== def.picks) return;
+    if (!offersLive()) { closeSheets(); toast('العرض خلص'); return; }
     var names = os.picked.map(function (id) { return byId(id).name; });
     var price = offerPrice(def, os.picked);
     var origin = os.origin;
@@ -567,33 +569,75 @@
     fly(origin);
   });
 
+  var OFFER_NAMES = {};
+  Object.keys(OFFER_DEFS).forEach(function (k) { OFFER_NAMES[OFFER_DEFS[k].name] = true; });
+  function isOfferLine(l) { return !!(l && OFFER_NAMES[l.name]); }
+
+  /* الساعة كلها بتتحسب بالتوقيت العالمي في الإعدادات، فمفيش اعتماد على توقيت
+     جهاز الزبون: الفتح ٢٤ ديسمبر ٠٠:٠٠ القاهرة، والقفل ٢٦ ديسمبر ٠٠:٠٠ القاهرة. */
+  function offersWindow() {
+    var cfg = window.SALTA_OFFERS || {};
+    return { s: Date.parse(cfg.start || ''), e: Date.parse(cfg.end || '') };
+  }
+
+  /* ?offers= بيشتغل على عنوان المعاينة بس، واللينك الحقيقي بيتجاهله. */
+  function overrideMode() {
+    var cfg = window.SALTA_OFFERS || {};
+    var hosts = cfg.previewHosts || [];
+    if (hosts.indexOf(location.hostname) < 0) return '';
+    var q = (location.search.match(/[?&]offers=(on|off|1|0)/i) || [])[1];
+    if (!q) return '';
+    return /^(on|1)$/i.test(q) ? 'on' : 'off';
+  }
+
   function offersLive() {
     var cfg = window.SALTA_OFFERS || {};
-    var mode = String(cfg.mode || 'auto').toLowerCase();
-    var q = (location.search.match(/[?&]offers=(on|off|1|0)/i) || [])[1];
-    if (q) mode = /^(on|1)$/i.test(q) ? 'on' : 'off';
+    var mode = overrideMode() || String(cfg.mode || 'auto').toLowerCase();
     if (mode === 'on') return true;
     if (mode === 'off') return false;
-    var s = Date.parse(cfg.start || '2026-12-24T00:00:00');
-    var e = Date.parse(cfg.end || '2026-12-26T00:00:00');
-    if (isNaN(s) || isNaN(e)) return false;
+    var w = offersWindow();
+    if (isNaN(w.s) || isNaN(w.e)) return false;
     var now = Date.now();
-    return now >= s && now < e;
+    return now >= w.s && now < w.e;
+  }
+
+  /* أي سطر عرض قعد في السلة بعد ما الوقت خلص بيتشال، ومينفعش يتبعت. */
+  function dropExpiredOffers(announce) {
+    if (offersLive()) return false;
+    var dropped = 0;
+    Object.keys(cart).forEach(function (k) {
+      if (isOfferLine(cart[k])) { delete cart[k]; dropped++; }
+    });
+    if (!dropped) return false;
+    paintCart();
+    if (announce) toast('العرض خلص — شيلناه من السلة');
+    return true;
+  }
+
+  /* بداية ونهاية العرض بيتشافوا وهما مفتوحين كمان، من غير ما الزبون يعمل ريفريش. */
+  var boundaryTimer;
+  function scheduleBoundary() {
+    clearTimeout(boundaryTimer);
+    var w = offersWindow();
+    if (isNaN(w.s) || isNaN(w.e)) return;
+    var now = Date.now();
+    var next = now < w.s ? w.s : (now < w.e ? w.e : 0);
+    if (!next) return;
+    var ms = next - now + 1500;
+    if (ms <= 0 || ms >= 2147000000) return;
+    boundaryTimer = setTimeout(function () {
+      var live = offersLive();
+      document.body.classList.toggle('offers-live', live);
+      if (!live) { closeSheets(); dropExpiredOffers(true); }
+      scheduleBoundary();
+    }, ms);
   }
 
   function initOffers() {
-    document.body.classList.toggle('offers-live', offersLive());
-    var cfg = window.SALTA_OFFERS || {};
-    var e = Date.parse(cfg.end || '');
-    if (!isNaN(e)) {
-      var ms = e - Date.now();
-      if (ms > 0 && ms < 2147000000) {
-        setTimeout(function () {
-          document.body.classList.toggle('offers-live', offersLive());
-          paintCart();
-        }, ms + 1200);
-      }
-    }
+    var live = offersLive();
+    document.body.classList.toggle('offers-live', live);
+    if (!live) dropExpiredOffers(false);
+    scheduleBoundary();
   }
 
   /* ---------- boot ---------- */

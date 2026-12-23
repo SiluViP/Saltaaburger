@@ -468,21 +468,22 @@
 
 
   /* ---------- offer banners: عروض ٢٤ و٢٥ ديسمبر ---------- */
+  var OFFER_EXCLUDED = 'madam';   // مدام نفيخة مش داخلة في أي عرض
   var OFFER_DEFS = {
     seas: {
-      id:'seas', name:'عرض أعالي البحار', picks:3, base:400, madam:450,
+      id:'seas', name:'عرض أعالي البحار', picks:3, base:400,
       img:'img/offer-seas.jpg',
-      sub:'اختار 3 سندوتشات دبل من المنيو، والسعر بيتظبط لوحده.',
-      note:'أي اختيار فيه مدام نفيخة بيبقى 450 ج.م بدل 400.',
-      label:function (names) { return '3 دبل · ' + names.join(' + '); }
+      sub:'اختار 3 سندوتشات دبل من المنيو — وينفع تكرر نفس السندوتش.',
+      note:'مدام نفيخة غير متاحة في العرض.',
+      label:function (parts) { return '3 دبل · ' + parts.join(' + '); }
     },
     qursan: {
-      id:'qursan', name:'عرض القرصان', picks:1, base:180, madam:200,
+      id:'qursan', name:'عرض القرصان', picks:1, base:180,
       img:'img/offer-qursan.jpg',
       sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
-      note:'لو اخترت مدام نفيخة بيبقى 200 ج.م بدل 180.',
+      note:'مدام نفيخة غير متاحة في العرض.',
       includes:true,
-      label:function (names) { return 'دبل ' + names[0] + ' + فرايز وكولا'; }
+      label:function (parts) { return 'دبل ' + parts[0] + ' + فرايز وكولا'; }
     }
   };
 
@@ -490,9 +491,7 @@
     var s = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
     return s || it.sizes[0];
   }
-  function offerPrice(def, picked) {
-    return picked.indexOf('madam') >= 0 ? def.madam : def.base;
-  }
+  function offerPrice(def) { return def.base; }
 
   var os = { def:null, picked:[], origin:null };
 
@@ -503,24 +502,30 @@
     $('#osSub').textContent = def.sub;
     $('#osNote').textContent = def.note;
     $('#osInc').hidden = !def.includes;
-    $('#osList').innerHTML = ITEMS.map(function (it) {
+    $('#osList').innerHTML = ITEMS.filter(function (it) { return it.id !== OFFER_EXCLUDED; }).map(function (it) {
       var s = dblSize(it);
-      return '<button class="osrow" type="button" data-ospick="' + it.id + '">' +
+      return '<div class="osrow" role="button" tabindex="0" data-ospick="' + it.id + '">' +
         '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
         '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + s.p + ' ج.م</small></span>' +
+        '<button class="osminus" type="button" data-osminus="' + it.id + '" aria-label="شيل واحد" hidden>−</button>' +
         '<span class="ostick"></span>' +
-      '</button>';
+      '</div>';
     }).join('');
     paintOffer();
     openSheet($('#offerSheet'));
   }
 
+  function pickCount(id) {
+    return os.picked.filter(function (x) { return x === id; }).length;
+  }
+
   function paintOffer() {
     var def = os.def; if (!def) return;
     $$('#osList .osrow').forEach(function (row) {
-      var idx = os.picked.indexOf(row.getAttribute('data-ospick'));
-      row.classList.toggle('on', idx >= 0);
-      $('.ostick', row).textContent = idx < 0 ? '' : (def.picks > 1 ? String(idx + 1) : '✓');
+      var c = pickCount(row.getAttribute('data-ospick'));
+      row.classList.toggle('on', c > 0);
+      $('.ostick', row).textContent = c > 0 ? String(c) : '';
+      $('.osminus', row).hidden = c === 0;
     });
     var segs = [];
     for (var i = 0; i < def.picks; i++) segs.push('<i class="' + (i < os.picked.length ? 'on' : '') + '"></i>');
@@ -537,34 +542,51 @@
   document.addEventListener('click', function (e) {
     var banner = e.target.closest('[data-offer]');
     if (banner) { openOffer(banner.getAttribute('data-offer'), banner); return; }
+    var minus = e.target.closest('[data-osminus]');
+    if (minus) {
+      var mid = minus.getAttribute('data-osminus');
+      var at = os.picked.lastIndexOf(mid);
+      if (at >= 0) os.picked.splice(at, 1);
+      paintOffer();
+      return;
+    }
     var row = e.target.closest('[data-ospick]');
     if (row) {
       var def = os.def; if (!def) return;
       var id = row.getAttribute('data-ospick');
-      var at = os.picked.indexOf(id);
-      if (at >= 0) os.picked.splice(at, 1);
-      else if (os.picked.length >= def.picks) {
-        toast(def.picks === 1 ? 'شيل اللي اخترته الأول' : 'اخترت ' + def.picks + ' خلاص، شيل واحد تبدّله');
+      if (os.picked.length >= def.picks) {
+        toast(def.picks === 1 ? 'العرض سندوتش واحد بس' : 'اخترت ' + def.picks + ' خلاص، شيل واحد الأول');
         return;
-      } else os.picked.push(id);
+      }
+      os.picked.push(id);
       paintOffer();
     }
   });
 
   document.addEventListener('keydown', function (e) {
     var el = document.activeElement;
-    if (!el || !el.hasAttribute || !el.hasAttribute('data-offer')) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openOffer(el.getAttribute('data-offer'), el); }
+    if (!el || !el.hasAttribute) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    if (el.hasAttribute('data-offer')) { e.preventDefault(); openOffer(el.getAttribute('data-offer'), el); }
+    else if (el.hasAttribute('data-ospick')) { e.preventDefault(); el.click(); }
   });
 
   $('#osAdd').addEventListener('click', function () {
     var def = os.def;
     if (!def || os.picked.length !== def.picks) return;
     if (!offersLive()) { closeSheets(); toast('العرض خلص'); return; }
-    var names = os.picked.map(function (id) { return byId(id).name; });
-    var price = offerPrice(def, os.picked);
+    var counts = {}, order = [];
+    os.picked.forEach(function (id) {
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    var parts = order.map(function (id) {
+      var n = byId(id).name;
+      return counts[id] > 1 ? n + ' ×' + counts[id] : n;
+    });
+    var price = offerPrice(def);
     var origin = os.origin;
-    addLine(def.name, def.label(names), price, def.img, 1);
+    addLine(def.name, def.label(parts), price, def.img, 1);
     closeSheets();
     fly(origin);
   });

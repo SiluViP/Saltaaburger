@@ -481,6 +481,11 @@ body.offers-live .hero,body.offers-teaser .hero{display:none}
   border:1px solid rgba(255,190,110,.3);box-shadow:0 34px 54px -44px #000;
   animation:obIn .9s var(--ease) both}
 .ob-teaser[hidden]{display:none}
+/* وهو شغّال: نفس الصندوق بيكمّل عدّ لنهاية العرض */
+body.offers-live .ob-teaser{border-color:rgba(255,159,74,.5);
+  background:radial-gradient(120% 140% at 100% 0%,rgba(255,140,40,.3),transparent 60%),linear-gradient(160deg,#241606,#0d0a05)}
+body.offers-live .ob-cd-cell b{color:#ffb15c}
+body.offers-live .ob-cd-cell{border-color:rgba(255,159,74,.32)}
 .ob-t1{font-size:13.5px;font-weight:900;color:#ffe9c2;text-align:center;letter-spacing:-.2px;line-height:1.5}
 .ob-cd{display:flex;justify-content:center;gap:7px;margin-top:11px;direction:ltr}
 .ob-cd-cell{flex:1;max-width:74px;padding:8px 4px 7px;border-radius:14px;text-align:center;

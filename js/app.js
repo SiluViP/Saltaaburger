@@ -678,9 +678,26 @@
     var cell = el.parentNode;
     if (cell) cell.classList.toggle('off', !!hide);
   }
-  function tickCountdown() {
+  /* العدّاد بيعرف هو بيعدّ لإيه: قبل البداية = لبداية العرض، وهو شغّال = لنهايته.
+     السطر فوق الخانات بيقول ده صريح عشان محدش يفهمه غلط. */
+  function cdGoal() {
+    var st = offersState();
     var w = offersWindow();
-    var left = w.s - Date.now();
+    if (st === 'before') return { at: w.s, label: 'العرض يبدأ الخميس الساعة 2 العصر' };
+    if (st === 'live') return { at: w.e, label: 'العرض بيخلص بعد' };
+    return null;
+  }
+  function tickCountdown() {
+    var goal = cdGoal();
+    if (!goal) {
+      stopCountdown();
+      paintOfferState();
+      scheduleBoundary();
+      return;
+    }
+    var line = $('.ob-t1');
+    if (line && line.textContent !== goal.label) line.textContent = goal.label;
+    var left = goal.at - Date.now();
     if (left <= 0) {
       stopCountdown();
       paintOfferState();
@@ -709,7 +726,9 @@
     document.body.classList.toggle('offers-teaser', st === 'before');
     document.body.classList.toggle('offers-live', live);
     var teaser = $('#obTeaser');
-    if (teaser) teaser.hidden = st !== 'before';
+    if (teaser) teaser.hidden = st === 'after';
+    var cdLine = $('.ob-t1');
+    if (cdLine) cdLine.textContent = live ? 'العرض بيخلص بعد' : 'العرض يبدأ الخميس الساعة 2 العصر';
     $$('.obanner').forEach(function (b) {
       var def = OFFER_DEFS[b.getAttribute('data-offer')];
       if (!def) return;
@@ -722,7 +741,8 @@
       if (plus) plus.classList.toggle('locked', !live);
       b.setAttribute('aria-disabled', live ? 'false' : 'true');
     });
-    if (st === 'before') startCountdown(); else stopCountdown();
+    if (st === 'after') { stopCountdown(); setCd('cdD', 0, true); setCd('cdH', 0); setCd('cdM', 0); setCd('cdS', 0); }
+    else startCountdown();
   }
 
   function initOffers() {

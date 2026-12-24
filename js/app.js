@@ -468,7 +468,8 @@
 
 
   /* ---------- offer banners: عروض ٢٤ و٢٥ ديسمبر ---------- */
-  var OFFER_EXCLUDED = 'madam';   // مدام نفيخة مش داخلة في أي عرض
+  /* مدام نفيخة: داخلة عرض القرصان بسعر الكومبو اللي على البوستر (200 ج.م)،
+     ومش داخلة عرض أعالي البحار — زي ما بوستر كل عرض بيقول. */
   var OFFER_DEFS = {
     seas: {
       id:'seas', name:'عرض أعالي البحار', picks:3, base:400,
@@ -476,6 +477,7 @@
       sub:'اختار 3 سندوتشات دبل من المنيو — وينفع تكرر نفس السندوتش.',
       cta:'اختار الـ3 سندوتشات', ctaSub:'من 400 ج.م',
       note:'مدام نفيخة غير متاحة في العرض.',
+      excluded:['madam'],
       label:function (parts) { return '3 دبل · ' + parts.join(' + '); }
     },
     qursan: {
@@ -483,8 +485,9 @@
       img:'img/offer-qursan.jpg',
       sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
       cta:'اختار السندوتش', ctaSub:'من 180 ج.م',
-      note:'مدام نفيخة غير متاحة في العرض.',
+      note:'مدام نفيخة بالكومبو بـ200 ج.م.',
       includes:true,
+      prices:{ madam:200 },
       label:function (parts) { return 'دبل ' + parts[0] + ' + فرايز وكولا'; }
     }
   };
@@ -493,7 +496,16 @@
     var s = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
     return s || it.sizes[0];
   }
-  function offerPrice(def) { return def.base; }
+  /* سعر العرض: لو السندوتش المختار ليه سعر خاص في العرض (زي مدام نفيخة في
+     القرصان بـ200) بناخد سعره، وإلا سعر العرض الأساسي. */
+  function offerPrice(def, picked) {
+    picked = picked || [];
+    for (var i = 0; i < picked.length; i++) {
+      var p = def.prices && def.prices[picked[i]];
+      if (typeof p === 'number') return p;
+    }
+    return def.base;
+  }
 
   var os = { def:null, picked:[], origin:null };
 
@@ -504,11 +516,13 @@
     $('#osSub').textContent = def.sub;
     $('#osNote').textContent = def.note;
     $('#osInc').hidden = !def.includes;
-    $('#osList').innerHTML = ITEMS.filter(function (it) { return it.id !== OFFER_EXCLUDED; }).map(function (it) {
+    var excluded = def.excluded || [];
+    $('#osList').innerHTML = ITEMS.filter(function (it) { return excluded.indexOf(it.id) < 0; }).map(function (it) {
       var s = dblSize(it);
+      var rowPrice = (def.prices && def.prices[it.id]) || s.p;
       return '<div class="osrow" role="button" tabindex="0" data-ospick="' + it.id + '">' +
         '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
-        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + s.p + ' ج.م</small></span>' +
+        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + rowPrice + ' ج.م</small></span>' +
         '<button class="osminus" type="button" data-osminus="' + it.id + '" aria-label="شيل واحد" hidden>−</button>' +
         '<span class="ostick"></span>' +
       '</div>';
@@ -594,7 +608,7 @@
       var n = byId(id).name;
       return counts[id] > 1 ? n + ' ×' + counts[id] : n;
     });
-    var price = offerPrice(def);
+    var price = offerPrice(def, os.picked);
     var origin = os.origin;
     addLine(def.name, def.label(parts), price, def.img, 1);
     closeSheets();

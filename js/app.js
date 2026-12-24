@@ -478,7 +478,7 @@
       cta:'اختار الـ3 سندوتشات', ctaSub:'من 400 ج.م',
       note:'مدام نفيخة غير متاحة في العرض.',
       excluded:['madam'],
-      label:function (parts) { return '3 دبل · ' + parts.join(' + '); }
+      label:function (parts) { return parts.join(' + '); }
     },
     qursan: {
       id:'qursan', name:'عرض القرصان', picks:1, base:180,

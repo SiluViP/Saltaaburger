@@ -518,11 +518,10 @@
     $('#osInc').hidden = !def.includes;
     var excluded = def.excluded || [];
     $('#osList').innerHTML = ITEMS.filter(function (it) { return excluded.indexOf(it.id) < 0; }).map(function (it) {
-      var s = dblSize(it);
-      var rowPrice = (def.prices && def.prices[it.id]) || s.p;
+      /* سعر السندوتش مش بيتكتب تحت اسمه هنا: سعر العرض الواحد تحت هو السعر الصح الوحيد. */
       return '<div class="osrow" role="button" tabindex="0" data-ospick="' + it.id + '">' +
         '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
-        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + rowPrice + ' ج.م</small></span>' +
+        '<span class="osm"><b>' + it.name + '</b><small>دبل</small></span>' +
         '<button class="osminus" type="button" data-osminus="' + it.id + '" aria-label="شيل واحد" hidden>−</button>' +
         '<span class="ostick"></span>' +
       '</div>';

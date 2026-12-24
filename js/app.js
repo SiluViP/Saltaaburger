@@ -423,6 +423,8 @@
     if (name.split(/\s+/).length < 3) { toast('اكتب الاسم ثلاثي'); $('#cname').focus(); return; }
     if (!/^01\d{9}$/.test(phone)) { toast('رقم الموبايل مش مظبوط'); $('#cphone').focus(); return; }
     if (phone2 && !/^01\d{9}$/.test(phone2)) { toast('الرقم التاني مش مظبوط'); $('#cphone2').focus(); return; }
+    var pay = $('#paySel').value;
+    if (!pay) { toast('اختار طريقة الدفع'); $('#paySel').focus(); return; }
     var type = $('#orderType').value;
     var area = type === 'توصيل' ? $('#areaSel').value : '';
     var addr = type === 'توصيل' ? $('#addr').value.trim() : '';
@@ -440,6 +442,7 @@
     if (addr) lines.push('العنوان: ' + addr);
     lines.push('الاسم: ' + name, 'الموبايل: ' + phone);
     if (phone2) lines.push('موبايل تاني: ' + phone2);
+    lines.push('طريقة الدفع: ' + pay);
     var notes = $('#cnotes').value.trim();
     if (notes) lines.push('ملاحظات: ' + notes);
 

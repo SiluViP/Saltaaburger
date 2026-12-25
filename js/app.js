@@ -81,7 +81,6 @@
   var WA = '201145841110';
   /* ---------- السيرفر: تسجيل الأوردر + منيو قابل للتعديل من اللوحة ---------- */
   var API = (window.SALTA_API_BASE || 'https://salta-api.silum775.workers.dev');
-  var COUNTER = 'https://salta-counter.silum775.workers.dev';   /* عدّاد الأوردرات (مجاني، برّه الموقع) */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var money = function (n) { return n + ' ج.م'; };
@@ -462,11 +461,6 @@
     var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(waUrl, '_blank');
 
-    /* عدّاد الأوردرات: بيعدّ كل ضغطة «ابعت الطلب». fire-and-forget — واتساب فتح خلاص فوق،
-       ومفيش أي حاجة بتستنى ردّ الخدمة. لو الشبكة وقعت أو الخدمة ردّت بخطأ، الأوردر بيكمّل عادي. */
-    try {
-      fetch(COUNTER + '/hit', { method: 'POST', mode: 'no-cors', keepalive: true }).catch(function () {});
-    } catch (e) { /* مفيش أي تأثير على الأوردر */ }
   });
 
   /* ---------- chips ---------- */
@@ -820,6 +814,9 @@
 
     return {
       items: items,
+      banners: Array.isArray(m.banners) ? m.banners.filter(function (b) {
+        return b && b.name && typeof b.base === 'number';
+      }) : [],
       offers: list(m.offers, true) || [],
       fries: list(m.fries, true) || [],
       extras: list(m.extras, false) || [],
@@ -844,6 +841,18 @@
 
   function applyMenu(n) {
     ITEMS = n.items; OFFERS = n.offers; FRIES = n.fries; EXTRAS = n.extras; AREAS = n.areas;
+    (n.banners || []).forEach(function (b) {
+      var d = OFFER_DEFS[b.id];
+      if (!d) return;
+      if (b.active === false) { delete OFFER_DEFS[b.id]; return; }
+      if (b.name) d.name = b.name;
+      if (typeof b.base === 'number') { d.base = b.base; d.ctaSub = 'من ' + b.base + ' ج.م'; }
+      if (b.prices && typeof b.prices === 'object') d.prices = b.prices;
+      if (typeof b.picks === 'number') d.picks = b.picks;
+      if (Array.isArray(b.exclude)) d.excluded = b.exclude;
+    });
+    OFFER_NAMES = {};
+    Object.keys(OFFER_DEFS).forEach(function (k) { OFFER_NAMES[OFFER_DEFS[k].name] = true; });
     var wa = String(n.restaurant.wa || '').replace(/[^\d]/g, '');
     if (/^20\d{10}$/.test(wa)) WA = wa;
     setHours(n.restaurant.hours);

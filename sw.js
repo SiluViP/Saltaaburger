@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v59-2026-12-25';
+const VERSION = 'salta-v60-2026-12-26';
 const CACHE = VERSION;
 
 /* Everything the site needs is served from this origin: no CDN dependencies. */

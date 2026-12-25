@@ -79,6 +79,7 @@
   ];
 
   var WA = '201145841110';
+  var COUNTER = 'https://salta-counter.silum775.workers.dev';   /* عدّاد الأوردرات (مجاني، برّه الموقع) */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var money = function (n) { return n + ' ج.م'; };
@@ -446,7 +447,14 @@
     var notes = $('#cnotes').value.trim();
     if (notes) lines.push('ملاحظات: ' + notes);
 
-    window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+    var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
+    window.open(waUrl, '_blank');
+
+    /* عدّاد الأوردرات: بيعدّ كل ضغطة «ابعت الطلب». fire-and-forget — واتساب فتح خلاص فوق،
+       ومفيش أي حاجة بتستنى ردّ الخدمة. لو الشبكة وقعت أو الخدمة ردّت بخطأ، الأوردر بيكمّل عادي. */
+    try {
+      fetch(COUNTER + '/hit', { method: 'POST', mode: 'no-cors', keepalive: true }).catch(function () {});
+    } catch (e) { /* مفيش أي تأثير على الأوردر */ }
   });
 
   /* ---------- chips ---------- */

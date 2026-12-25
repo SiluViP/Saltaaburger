@@ -122,6 +122,10 @@
 
   /* ---------- offers / fries / extras ---------- */
   function renderOffers() {
+    var sec = $('#offers');
+    var head = sec && $('.sec-head p', sec);
+    if (head) head.textContent = OFFERS.length === 1 ? 'عرض واحد' : (OFFERS.length + ' عروض');
+    if (sec) sec.style.display = OFFERS.length ? '' : 'none';
     $('#offerList').innerHTML = OFFERS.map(function (o, i) {
       return '<article class="ocard" data-reveal style="transition-delay:' + (i * 70) + 'ms">' +
         '<div class="otop"><h3>' + o.name + '</h3>' +

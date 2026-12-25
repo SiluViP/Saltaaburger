@@ -79,6 +79,8 @@
   ];
 
   var WA = '201145841110';
+  /* ---------- السيرفر: تسجيل الأوردر + منيو قابل للتعديل من اللوحة ---------- */
+  var API = (window.SALTA_API_BASE || 'https://salta-api.silum775.workers.dev');
   var COUNTER = 'https://salta-counter.silum775.workers.dev';   /* عدّاد الأوردرات (مجاني، برّه الموقع) */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -375,7 +377,8 @@
 
   /* hero add */
   document.querySelector('[data-hero-add]').addEventListener('click', function () {
-    var it = byId('mr-salta');
+    var it = byId('mr-salta') || ITEMS[0];
+    if (!it) return;
     addLine(it.name, it.sizes[0].n, it.sizes[0].p, it.img, 1);
     fly(this);
   });
@@ -446,6 +449,15 @@
     lines.push('طريقة الدفع: ' + pay);
     var notes = $('#cnotes').value.trim();
     if (notes) lines.push('ملاحظات: ' + notes);
+
+    var payload = {
+      ref: orderRef(),
+      name: name, phone: phone, phone2: phone2, kind: type,
+      area: area, address: addr, payment: pay, notes: notes,
+      items: list.map(function (l) { return { name: l.name, size: l.size || '', qty: l.qty, price: l.price }; }),
+      wa_text: lines.join('\n')
+    };
+    recordOrder(payload);
 
     var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(waUrl, '_blank');
@@ -776,8 +788,137 @@
     scheduleBoundary();
   }
 
+  /* ---------- منيو السيرفر (لو اللوحة عدّلت حاجة) ---------- */
+  /* أي حاجة غلط جاية من السيرفر بتترمي، والمنيو المكتوب في الكود بيفضل شغال.
+     يعني أسوأ حالة إن الزبون يشوف منيو قديم، مش إن السايت يقع. */
+  function normalizeMenu(m) {
+    if (!m || typeof m !== 'object' || !Array.isArray(m.items)) return null;
+    var items = m.items.filter(function (it) {
+      return it && it.name && Array.isArray(it.sizes) && it.sizes.length && !it.hidden;
+    }).map(function (it) {
+      return {
+        id: String(it.id || it.name), name: it.name, desc: it.desc || '',
+        img: it.img || '', lg: it.lg || it.img || '', tag: it.tag || null,
+        sizes: it.sizes.filter(function (z) { return z && z.n && typeof z.p === 'number'; })
+      };
+    }).filter(function (it) { return it.sizes.length; });
+    if (!items.length) return null;
+
+    var list = function (arr, keepDesc) {
+      if (!Array.isArray(arr)) return null;
+      return arr.filter(function (x) { return x && x.name && typeof x.price === 'number' && !x.hidden; })
+        .map(function (x) {
+          return keepDesc
+            ? { id: x.id || x.name, name: x.name, price: x.price, desc: x.desc || '' }
+            : { name: x.name, price: x.price };
+        });
+    };
+    var areas = Array.isArray(m.areas) ? m.areas.filter(function (a) {
+      return a && Array.isArray(a.names) && a.names.length && typeof a.fee === 'number';
+    }).map(function (a) { return { fee: a.fee, names: a.names.slice() }; }) : [];
+    if (!areas.length) return null;
+
+    return {
+      items: items,
+      offers: list(m.offers, true) || [],
+      fries: list(m.fries, true) || [],
+      extras: list(m.extras, false) || [],
+      areas: areas,
+      restaurant: (m.restaurant && typeof m.restaurant === 'object') ? m.restaurant : {}
+    };
+  }
+
+  function setHours(text) {
+    var t = String(text || '').trim();
+    if (!t) return;
+    var q = document.querySelector('.q-hours small');
+    if (q) q.textContent = t;
+    var f = document.querySelector('.fline b');
+    if (f) f.textContent = t;
+    var count = AREAS.reduce(function (a, b) { return a + b.names.length; }, 0);
+    var words = ['توصيل للجمالية', 'المنزلة', 'ميت سلسيل', 'المصرب', 'ميت مرجا', t, 'سماش برجر طازة', count + ' منطقة توصيل'];
+    var html = words.map(function (w) { return '<span><i></i>' + w + '</span>'; }).join('');
+    var tk = $('#ticker');
+    if (tk) tk.innerHTML = html + html;
+  }
+
+  function applyMenu(n) {
+    ITEMS = n.items; OFFERS = n.offers; FRIES = n.fries; EXTRAS = n.extras; AREAS = n.areas;
+    var wa = String(n.restaurant.wa || '').replace(/[^\d]/g, '');
+    if (/^20\d{10}$/.test(wa)) WA = wa;
+    setHours(n.restaurant.hours);
+    var hero = byId('mr-salta') || ITEMS[0];
+    var hp = $('#heroPrice');
+    if (hero && hp && hero.sizes[0]) hp.textContent = hero.sizes[0].p;
+    renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas();
+    paintTotals();
+    observeReveals();
+  }
+
+  function loadRemoteMenu() {
+    if (!window.fetch || !API) return;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 4500);
+    fetch(API + '/api/menu', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        clearTimeout(timer);
+        var n = normalizeMenu(m);
+        if (n) applyMenu(n);
+      })
+      .catch(function () { clearTimeout(timer); });
+  }
+
+  /* ---------- تسجيل الأوردر على السيرفر ---------- */
+  /* الطلب بيتبعت للسيرفر وواتساب بيفتح في نفس اللحظة. لو الشبكة قطعت، الطلب بيتحفظ
+     على الموبايل ويتبعت أول ما ترجع — عشان مفيش أوردر يضيع. */
+  var PENDING_KEY = 'salta_pending_orders';
+  function orderRef() {
+    try {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      var b = new Uint8Array(12); crypto.getRandomValues(b);
+      return Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    } catch (e) { return 'r' + Date.now() + Math.random().toString(16).slice(2); }
+  }
+  function pendingRead() {
+    try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function pendingWrite(list) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); } catch (e) {}
+  }
+  function postOrder(p) {
+    return fetch(API + '/api/order', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(p),
+      keepalive: true
+    }).then(function (r) { return r.ok; });
+  }
+  function recordOrder(p) {
+    if (!API) return;
+    if (navigator.onLine === false) { var q0 = pendingRead(); q0.push(p); pendingWrite(q0); return; }
+    postOrder(p).then(function (ok) {
+      if (!ok) { var q = pendingRead(); q.push(p); pendingWrite(q); }
+    }).catch(function () {
+      var q = pendingRead(); q.push(p); pendingWrite(q);
+    });
+  }
+  function flushPending() {
+    var list = pendingRead();
+    if (!list.length || !window.fetch) return;
+    var keep = [];
+    list.reduce(function (chain, p) {
+      return chain.then(function () {
+        return postOrder(p).then(function (ok) { if (!ok) keep.push(p); }).catch(function () { keep.push(p); });
+      });
+    }, Promise.resolve()).then(function () { pendingWrite(keep); });
+  }
+  window.addEventListener('online', flushPending);
+
   /* ---------- boot ---------- */
   renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
+  loadRemoteMenu();
+  setTimeout(flushPending, 1200);
   window.addEventListener('load', function () {
     setTimeout(function () { $('#loader').classList.add('done'); }, 650);
   });

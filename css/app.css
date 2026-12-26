@@ -74,7 +74,6 @@ a{color:inherit;text-decoration:none}
 .hdr.stuck{background:var(--hdr-stuck);backdrop-filter:blur(18px) saturate(140%);
   padding:9px var(--pad);border-bottom:1px solid var(--line)}
 .hdr .logo{width:42px;height:42px;border-radius:50%;object-fit:cover;
-  border:1.5px solid rgba(var(--acc-rgb),.55);box-shadow:0 8px 22px -12px var(--acc-2);
   transition:width .45s var(--ease),height .45s var(--ease)}
 .hdr.stuck .logo{width:34px;height:34px}
 .brand{display:flex;flex-direction:column;line-height:1.15}

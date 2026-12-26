@@ -164,7 +164,7 @@ a{color:inherit;text-decoration:none}
 @keyframes rise{to{opacity:1;transform:none}}
 
 /* ---------- marquee ---------- */
-.ticker{mask-image:linear-gradient(90deg,transparent,var(--shadow) 11%,var(--shadow) 89%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,var(--shadow) 11%,var(--shadow) 89%,transparent);overflow:hidden;border-block:1px solid var(--line);background:rgba(var(--ov),.025);
+.ticker{mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent);overflow:hidden;border-block:1px solid var(--line);background:rgba(var(--ov),.025);
   padding:10px 0;position:relative}
 .ticker::before,.ticker::after{content:"";position:absolute;top:0;bottom:0;width:46px;z-index:2}
 .ticker::before{right:0;background:linear-gradient(90deg,var(--bg),transparent)}
@@ -618,7 +618,7 @@ body.offers-live .ob-cd-cell{border-color:rgba(var(--acc-rgb),.32)}
 .sheet-add[disabled]{opacity:.42;box-shadow:none;filter:grayscale(.35)}
 
 /* ---------- preview-only palette switch (A cream / B black) ---------- */
-.theme-sw{position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:70;
+.theme-sw{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:70;
   display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--panel);
   border:1px solid var(--line-strong);box-shadow:0 14px 28px -18px var(--shadow)}
 .theme-sw button{font-size:10.5px;font-weight:900;padding:6px 11px;border-radius:99px;color:var(--muted);

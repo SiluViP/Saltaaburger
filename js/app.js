@@ -828,7 +828,8 @@
       return arr.filter(function (x) { return x && x.name && typeof x.price === 'number' && !x.hidden; })
         .map(function (x) {
           return keepDesc
-            ? { id: x.id || x.name, name: x.name, price: x.price, desc: x.desc || '' }
+            ? { id: x.id || x.name, name: x.name, price: x.price, desc: x.desc || '',
+                start: x.start || '', end: x.end || '' }
             : { name: x.name, price: x.price };
         });
     };
@@ -889,6 +890,9 @@
     renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas();
     paintTotals();
     observeReveals();
+    paintOfferState();
+    dropExpiredOffers(false);
+    scheduleBoundary();
   }
 
   function loadRemoteMenu() {

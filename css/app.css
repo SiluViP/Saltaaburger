@@ -10,7 +10,7 @@
 :root{
   /* A — cream-led (default) */
   --bg:#FBEEDE; --bg-2:#F7E8D4; --bg-deep:#F3E1C9; --bg-rgb:251,238,222;
-  --panel:#FFF7EC; --panel-2:#FDF3E3; --card:#FFF7EC; --fg:#2E1810;
+  --panel:#FFF7EC; --panel-2:#FDF3E3; --card:#F8EAD6; --fg:#2E1810;
   --plate:#F2E3CF; --sheet-1:#FFF8EE; --sheet-2:#FBEEDE;
   --foot-bg:rgba(253,243,227,.94); --toast-bg:rgba(46,24,16,.95); --toast-ink:#FBEEDE;
   --scrim:rgba(46,24,16,.42); --hdr-stuck:rgba(251,238,222,.9); --loader-1:#F7E8D4;
@@ -24,7 +24,7 @@
   --amber:#D96A16;
   --em-1:#2E1810; --em-2:#883B1D; --em-3:#C2410C;
   --shadow:rgba(90,50,20,.22); --shadow-rgb:90,50,20; --photo-shade:rgba(46,24,16,.16);
-  --ocard-1:#FFF7EC; --ocard-2:#FDF3E3;
+  --ocard-1:#FFF7EC; --ocard-2:#F8EAD6;
   --ob-teaser-1:#2E1810; --ob-teaser-2:#241206; --ob-teaser-3:#1A0D06;
   --ob-bar-1:#2E1810; --ob-bar-2:#1E0F08; --ob-ink:#FBEEDE;
   --hot-ink:#B4231C; --hot-rgb:180,35,28;
@@ -207,7 +207,7 @@ section{position:relative}
 
 .items{display:flex;flex-direction:column;gap:12px;margin-top:6px}
 .item{display:flex;gap:13px;padding:12px;border-radius:var(--r-lg);align-items:stretch;
-  background:linear-gradient(180deg,rgba(var(--ov),.055),rgba(var(--ov),.022));
+  background:var(--card);
   border:1px solid var(--line);position:relative;overflow:hidden;
   transition:transform .4s var(--ease),border-color .4s,box-shadow .4s}
 .item::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;

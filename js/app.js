@@ -978,10 +978,10 @@
   /* ---------- order tracking ---------- */
   var LAST_CODE_KEY = 'salta-last-code';
   var TRACK = {
-    new: ['تم استلام طلبك', 'وصلنا طلبك وهنبدأ نجهزه حالًا.', 'محتاج تغيّر حاجة؟ كلّمنا على واتساب.'],
-    preparing: ['بيتجهز', 'الشيف بيحضّر طلبك دلوقتي.', 'بعد ما يبدأ التجهيز مفيش إلغاء أو تعديل — لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
-    onway: ['في الطريق إليك', 'طلبك خرج مع الدليفري.', 'لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
-    done: ['تم التسليم', 'طلبك وصل. بالهنا والشفا.', 'لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
+    new: ['تم استلام طلبك', 'وصلنا طلبك وهنبدأ نجهزه حالًا.', 'عايز تزوّد حاجة؟ اضغط «تعديل الطلب» تحت.'],
+    preparing: ['بيتجهز', 'الشيف بيحضّر طلبك دلوقتي.', 'تقدر تزوّد أصناف على نفس الطلب من «تعديل الطلب». الإلغاء أو تغيير اللي اتطلب قبل كده مش متاح.'],
+    onway: ['في الطريق إليك', 'طلبك خرج مع الدليفري.', 'تقدر تزوّد أصناف على نفس الطلب من «تعديل الطلب».'],
+    done: ['تم التسليم', 'طلبك وصل. بالهنا والشفا.', 'الطلب خلص — لو عايز تطلب تاني، اعمل أوردر جديد.'],
     cancelled: ['ملغي', 'الطلب ده اتلغى. كلّمنا لو محتاج حاجة.', '']
   };
   function trackShow(status, message) {
@@ -991,10 +991,24 @@
     if (status) {
       var t = TRACK[status] || ['طلبك موجود', 'بنحدّث حالة الطلب.', ''];
       out.innerHTML = '<b>' + t[0] + '</b>' + t[1] + (t[2] ? '<span class="track-rule">' + t[2] + '</span>' : '');
+      TRACK_STATUS = status;
+      trackEditButton();
     } else {
       out.innerHTML = '<b>' + (message || 'مش عارفين حالة الطلب') + '</b>';
     }
     out.hidden = false;
+  }
+  var TRACK_CODE = '', TRACK_STATUS = '';
+  var ADD_OPEN = { new: 1, preparing: 1, onway: 1 };
+  function trackEditButton() {
+    var out = $('#trackOut');
+    if (!out || !TRACK_CODE || !ADD_OPEN[TRACK_STATUS]) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'track-edit';
+    b.textContent = 'تعديل الطلب — زوّد حاجة';
+    b.addEventListener('click', function () { openAdd(); });
+    out.appendChild(b);
   }
   var trackBusy = false;
   function trackLookup(raw) {
@@ -1007,7 +1021,7 @@
     fetch(API + '/api/track?code=' + encodeURIComponent(code))
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
-        if (res.ok && res.j && res.j.ok) trackShow(res.j.status);
+        if (res.ok && res.j && res.j.ok) { TRACK_CODE = code; trackShow(res.j.status); }
         else if (res.j && res.j.error === 'throttled') trackShow(null, 'محاولات كتير — استنى شوية وجرب تاني');
         else trackShow(null, 'مفيش طلب بالكود ده — اتأكد منه أو كلّمنا');
       })
@@ -1015,8 +1029,125 @@
       .then(function () { trackBusy = false; if (btn) btn.disabled = false; });
   }
 
+  /* ---------- add items to an existing order ---------- */
+  var ADD_QTY = {};
+  function addKey(name, size) { return name + '|' + size; }
+  function addDefaultSize(it) {
+    var dbl = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
+    return dbl || it.sizes[it.sizes.length - 1] || it.sizes[0];
+  }
+  function addSum() {
+    var total = 0;
+    Object.keys(ADD_QTY).forEach(function (k) {
+      var parts = k.split('|');
+      var it = ITEMS.filter(function (x) { return x.name === parts[0]; })[0];
+      if (!it) return;
+      var sz = it.sizes.filter(function (x) { return x.n === parts[1]; })[0];
+      if (sz) total += sz.p * ADD_QTY[k];
+    });
+    return total;
+  }
+  function paintAdd() {
+    var box = $('#addLines');
+    if (!box) return;
+    box.innerHTML = ITEMS.map(function (it, i) {
+      var cur = addDefaultSize(it);
+      var qty = ADD_QTY[addKey(it.name, cur.n)] || 0;
+      var opts = it.sizes.map(function (sz) {
+        return '<option value="' + esc(sz.n) + '">' + esc(sz.n) + ' · ' + money(sz.p) + '</option>';
+      }).join('');
+      return '<div class="add-item' + (qty ? ' on' : '') + '" data-addrow="' + i + '">' +
+        '<div class="m"><b>' + esc(it.name) + '</b><span>' + money(cur.p) + '</span></div>' +
+        '<select data-addsize="' + i + '">' + opts + '</select>' +
+        '<div class="stepper"><button type="button" data-addqty="' + i + '" data-d="-1">−</button>' +
+        '<b data-addnum="' + i + '">' + qty + '</b>' +
+        '<button type="button" data-addqty="' + i + '" data-d="1">+</button></div></div>';
+    }).join('');
+    $$('#addLines [data-addsize]').forEach(function (sel) {
+      var it = ITEMS[+sel.getAttribute('data-addsize')];
+      sel.value = addDefaultSize(it).n;
+      sel.addEventListener('change', function () {
+        var q = ADD_QTY[addKey(it.name, sel.value)] || 0;
+        var row = sel.closest('.add-item');
+        row.classList.toggle('on', q > 0);
+        row.querySelector('[data-addnum]').textContent = q;
+        var sz = it.sizes.filter(function (x) { return x.n === sel.value; })[0];
+        row.querySelector('.m span').textContent = money(sz ? sz.p : 0);
+        $('#addSum').textContent = money(addSum());
+      });
+    });
+    $$('#addLines [data-addqty]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var i = +btn.getAttribute('data-addqty');
+        var it = ITEMS[i];
+        var sizeName = document.querySelector('[data-addsize="' + i + '"]').value;
+        var key = addKey(it.name, sizeName);
+        var next = (ADD_QTY[key] || 0) + (+btn.getAttribute('data-d'));
+        if (next <= 0) delete ADD_QTY[key]; else ADD_QTY[key] = next;
+        paintAdd();
+      });
+    });
+    $('#addSum').textContent = money(addSum());
+  }
+  function openAdd() {
+    if (!TRACK_CODE) return;
+    ADD_QTY = {};
+    $('#addWa').hidden = true;
+    $('#addSend').disabled = false;
+    paintAdd();
+    openSheet($('#addSheet'));
+  }
+  function addLinesPayload() {
+    var out = [];
+    Object.keys(ADD_QTY).forEach(function (k) {
+      var parts = k.split('|');
+      var it = ITEMS.filter(function (x) { return x.name === parts[0]; })[0];
+      if (!it) return;
+      var sz = it.sizes.filter(function (x) { return x.n === parts[1]; })[0];
+      if (!sz) return;
+      out.push({ name: it.name, size: sz.n, qty: ADD_QTY[k], price: sz.p });
+    });
+    return out;
+  }
+  function wireAdd() {
+    var btn = $('#addSend');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      var lines = addLinesPayload();
+      if (!lines.length) { toast('اختار حاجة الأول'); return; }
+      if (!API) return;
+      btn.disabled = true;
+      fetch(API + '/api/order/add', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: TRACK_CODE, items: lines })
+      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          btn.disabled = false;
+          if (!res.ok || !res.j || !res.j.ok) {
+            var msg = res.j && res.j.error === 'closed' ? 'الطلب خلص — اعمل أوردر جديد' :
+              (res.j && res.j.error === 'limit' ? 'الطلب ده اتضاف له كتير — كلّمنا' : 'مش قادرين نضيف دلوقتي — جرّب تاني');
+            toast(msg);
+            return;
+          }
+          var text = 'إضافة لطلب كود ' + TRACK_CODE + '\n';
+          lines.forEach(function (l) {
+            text += '- ' + l.qty + ' × ' + l.name + (l.size ? ' (' + l.size + ')' : '') + ' = ' + money(l.qty * l.price) + '\n';
+          });
+          text += 'الإجمالي الجديد: ' + money(res.j.total) + ' ج.م';
+          var wa = $('#addWa');
+          wa.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text);
+          wa.hidden = false;
+          toast('اتضاف للطلب · الإجمالي ' + money(res.j.total));
+          ADD_QTY = {};
+          paintAdd();
+        })
+        .catch(function () { btn.disabled = false; toast('مش قادرين نضيف دلوقتي — جرّب تاني'); });
+    });
+  }
+
   /* ---------- boot ---------- */
-  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
+  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals(); wireAdd();
   (function () {
     var go = $('#trackGo'), inp = $('#trackCode');
     if (go && inp) {

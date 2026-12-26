@@ -476,6 +476,9 @@
       if (tc) tc.value = res.code;
       trackShow(res.status || 'new');
       toast('طلبك اتسجل · كودك ' + res.code);
+      cart = {};
+      paintCart();
+      closeSheets();
       var box = $('#track');
       if (box) setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
     });
@@ -975,19 +978,19 @@
   /* ---------- order tracking ---------- */
   var LAST_CODE_KEY = 'salta-last-code';
   var TRACK = {
-    new: ['تم استلام طلبك', 'وصلنا طلبك وهنبدأ نجهزه حالًا.'],
-    preparing: ['بيتجهز', 'الشيف بيحضّر طلبك دلوقتي.'],
-    onway: ['في الطريق إليك', 'طلبك خرج مع الدليفري.'],
-    done: ['تم التسليم', 'طلبك وصل. بالهنا والشفا.'],
-    cancelled: ['ملغي', 'الطلب ده اتلغى. كلّمنا لو محتاج حاجة.']
+    new: ['تم استلام طلبك', 'وصلنا طلبك وهنبدأ نجهزه حالًا.', 'محتاج تغيّر حاجة؟ كلّمنا على واتساب.'],
+    preparing: ['بيتجهز', 'الشيف بيحضّر طلبك دلوقتي.', 'بعد ما يبدأ التجهيز مفيش إلغاء أو تعديل — لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
+    onway: ['في الطريق إليك', 'طلبك خرج مع الدليفري.', 'لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
+    done: ['تم التسليم', 'طلبك وصل. بالهنا والشفا.', 'لو عايز تزوّد حاجة، اعمل أوردر جديد من الموقع.'],
+    cancelled: ['ملغي', 'الطلب ده اتلغى. كلّمنا لو محتاج حاجة.', '']
   };
   function trackShow(status, message) {
     var out = $('#trackOut');
     if (!out) return;
     out.className = 'track-out' + (status ? ' s-' + status : ' err');
     if (status) {
-      var t = TRACK[status] || ['طلبك موجود', 'بنحدّث حالة الطلب.'];
-      out.innerHTML = '<b>' + t[0] + '</b>' + t[1];
+      var t = TRACK[status] || ['طلبك موجود', 'بنحدّث حالة الطلب.', ''];
+      out.innerHTML = '<b>' + t[0] + '</b>' + t[1] + (t[2] ? '<span class="track-rule">' + t[2] + '</span>' : '');
     } else {
       out.innerHTML = '<b>' + (message || 'مش عارفين حالة الطلب') + '</b>';
     }

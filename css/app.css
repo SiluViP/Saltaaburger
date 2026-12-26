@@ -267,6 +267,7 @@ section{position:relative}
 .track-out.s-done b{color:#1F6B47}
 .track-out.s-cancelled b{color:var(--hot-ink)}
 .track-out.err{color:var(--hot-ink);border-color:rgba(var(--hot-rgb),.3);background:rgba(var(--hot-rgb),.06)}
+.track-rule{display:block;margin-top:7px;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.8}
 .track-hint{font-size:11px;color:var(--muted);font-weight:600;line-height:1.7}
 
 /* footer */

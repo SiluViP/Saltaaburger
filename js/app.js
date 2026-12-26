@@ -464,10 +464,21 @@
       items: list.map(function (l) { return { name: l.name, size: l.size || '', qty: l.qty, price: l.price }; }),
       wa_text: lines.join('\n')
     };
-    recordOrder(payload);
+    var orderPromise = recordOrder(payload);
 
     var waUrl = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
     window.open(waUrl, '_blank');
+
+    orderPromise.then(function (res) {
+      if (!res || !res.code) return;
+      try { localStorage.setItem(LAST_CODE_KEY, res.code); } catch (e) {}
+      var tc = $('#trackCode');
+      if (tc) tc.value = res.code;
+      trackShow(res.status || 'new');
+      toast('طلبك اتسجل · كودك ' + res.code);
+      var box = $('#track');
+      if (box) setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
+    });
 
   });
 
@@ -933,15 +944,20 @@
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(p),
       keepalive: true
-    }).then(function (r) { return r.ok; });
+    }).then(function (r) {
+      if (!r.ok) return null;
+      return r.json().catch(function () { return null; });
+    });
   }
   function recordOrder(p) {
-    if (!API) return;
-    if (navigator.onLine === false) { var q0 = pendingRead(); q0.push(p); pendingWrite(q0); return; }
-    postOrder(p).then(function (ok) {
-      if (!ok) { var q = pendingRead(); q.push(p); pendingWrite(q); }
+    if (!API) return Promise.resolve(null);
+    if (navigator.onLine === false) { var q0 = pendingRead(); q0.push(p); pendingWrite(q0); return Promise.resolve(null); }
+    return postOrder(p).then(function (res) {
+      if (!res) { var q = pendingRead(); q.push(p); pendingWrite(q); }
+      return res;
     }).catch(function () {
       var q = pendingRead(); q.push(p); pendingWrite(q);
+      return null;
     });
   }
   function flushPending() {
@@ -956,8 +972,59 @@
   }
   window.addEventListener('online', flushPending);
 
+  /* ---------- order tracking ---------- */
+  var LAST_CODE_KEY = 'salta-last-code';
+  var TRACK = {
+    new: ['تم استلام طلبك', 'وصلنا طلبك وهنبدأ نجهزه حالًا.'],
+    preparing: ['بيتجهز', 'الشيف بيحضّر طلبك دلوقتي.'],
+    onway: ['في الطريق إليك', 'طلبك خرج مع الدليفري.'],
+    done: ['تم التسليم', 'طلبك وصل. بالهنا والشفا.'],
+    cancelled: ['ملغي', 'الطلب ده اتلغى. كلّمنا لو محتاج حاجة.']
+  };
+  function trackShow(status, message) {
+    var out = $('#trackOut');
+    if (!out) return;
+    out.className = 'track-out' + (status ? ' s-' + status : ' err');
+    if (status) {
+      var t = TRACK[status] || ['طلبك موجود', 'بنحدّث حالة الطلب.'];
+      out.innerHTML = '<b>' + t[0] + '</b>' + t[1];
+    } else {
+      out.innerHTML = '<b>' + (message || 'مش عارفين حالة الطلب') + '</b>';
+    }
+    out.hidden = false;
+  }
+  var trackBusy = false;
+  function trackLookup(raw) {
+    var code = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if (code.length < 4) { trackShow(null, 'اكتب كود الطلب اللي وصلك'); return; }
+    if (!API || trackBusy) return;
+    trackBusy = true;
+    var btn = $('#trackGo');
+    if (btn) btn.disabled = true;
+    fetch(API + '/api/track?code=' + encodeURIComponent(code))
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.j && res.j.ok) trackShow(res.j.status);
+        else if (res.j && res.j.error === 'throttled') trackShow(null, 'محاولات كتير — استنى شوية وجرب تاني');
+        else trackShow(null, 'مفيش طلب بالكود ده — اتأكد منه أو كلّمنا');
+      })
+      .catch(function () { trackShow(null, 'مش قادرين نوصل دلوقتي — جرّب تاني'); })
+      .then(function () { trackBusy = false; if (btn) btn.disabled = false; });
+  }
+
   /* ---------- boot ---------- */
   renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
+  (function () {
+    var go = $('#trackGo'), inp = $('#trackCode');
+    if (go && inp) {
+      go.addEventListener('click', function () { trackLookup(inp.value); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); trackLookup(inp.value); } });
+      try {
+        var last = localStorage.getItem(LAST_CODE_KEY);
+        if (last && !inp.value) inp.value = last;
+      } catch (e) {}
+    }
+  })();
   loadRemoteMenu();
   setTimeout(flushPending, 1200);
   window.addEventListener('load', function () {

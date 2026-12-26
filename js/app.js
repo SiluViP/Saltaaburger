@@ -1030,68 +1030,170 @@
   }
 
   /* ---------- add items to an existing order ---------- */
-  var ADD_QTY = {};
-  function addKey(name, size) { return name + '|' + size; }
+  /* نفس اللي العميل يقدر يطلبه من الموقع بالظبط: الأصناف بمقاساتها، العروض الشغالة،
+     البطاطس، الإضافات، وعروض البانر اللي لسه مفتوحة. أي حاجة مقفولة أو مخفية مش بتظهر. */
+  var ADD_QTY = {};    /* rid -> qty */
+  var ADD_SIZE = {};   /* rid -> size name (items) */
+  var ADD_PICKS = {};  /* rid -> [item ids] (banner offers) */
+  var ADD_ROWS = [];
+  var ADD_EL = {};
+
   function addDefaultSize(it) {
     var dbl = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
     return dbl || it.sizes[it.sizes.length - 1] || it.sizes[0];
   }
+  function addCatalog() {
+    var rows = [];
+    (ITEMS || []).forEach(function (it) {
+      var d = addDefaultSize(it);
+      rows.push({ rid: 'i:' + it.id, sec: 'الأصناف', name: it.name, sizes: it.sizes, size: d.n, price: d.p, sub: null });
+    });
+    (OFFERS || []).forEach(function (o) {
+      if (!offerLive(o)) return;
+      rows.push({ rid: 'o:' + o.name, sec: 'العروض', name: o.name, size: '', price: o.price, sub: o.desc });
+    });
+    (FRIES || []).forEach(function (f) {
+      rows.push({ rid: 'f:' + f.name, sec: 'البطاطس', name: f.name, size: '', price: f.price, sub: f.desc });
+    });
+    (EXTRAS || []).forEach(function (e) {
+      rows.push({ rid: 'x:' + e.name, sec: 'الإضافات', name: e.name, size: '', price: e.price, sub: null });
+    });
+    Object.keys(OFFER_DEFS).forEach(function (k) {
+      var d = OFFER_DEFS[k];
+      if (!bannerLive(d)) return;
+      rows.push({ rid: 'b:' + k, sec: 'عروض شغالة', name: d.name, def: d, price: d.base, sub: d.sub });
+    });
+    return rows;
+  }
+  function bannerItems(row) {
+    var ex = (row.def && row.def.excluded) || [];
+    return ITEMS.filter(function (it) { return ex.indexOf(it.id) < 0 && it.sizes && it.sizes.length; });
+  }
+  function bannerPicks(row) {
+    if (!ADD_PICKS[row.rid]) {
+      var list = bannerItems(row);
+      var out = [];
+      for (var i = 0; i < row.def.picks; i++) out.push(list[i % list.length].id);
+      ADD_PICKS[row.rid] = out;
+    }
+    return ADD_PICKS[row.rid];
+  }
+  function bannerLabel(row) {
+    var counts = {}, order = [];
+    bannerPicks(row).forEach(function (id) {
+      if (!counts[id]) { counts[id] = 0; order.push(id); }
+      counts[id]++;
+    });
+    var parts = order.map(function (id) {
+      var it = byId(id);
+      var n = it ? it.name : '';
+      return counts[id] > 1 ? n + ' ×' + counts[id] : n;
+    });
+    return row.def.label ? row.def.label(parts) : parts.join(' + ');
+  }
+  function rowPrice(row) {
+    if (row.def) return offerPrice(row.def, bannerPicks(row));
+    if (row.sizes) {
+      var sz = row.sizes.filter(function (x) { return x.n === (ADD_SIZE[row.rid] || row.size); })[0];
+      return sz ? sz.p : row.price;
+    }
+    return row.price;
+  }
+  function rowSize(row) {
+    if (row.def) return bannerLabel(row);
+    if (row.sizes) return ADD_SIZE[row.rid] || row.size;
+    return '';
+  }
   function addSum() {
     var total = 0;
-    Object.keys(ADD_QTY).forEach(function (k) {
-      var parts = k.split('|');
-      var it = ITEMS.filter(function (x) { return x.name === parts[0]; })[0];
-      if (!it) return;
-      var sz = it.sizes.filter(function (x) { return x.n === parts[1]; })[0];
-      if (sz) total += sz.p * ADD_QTY[k];
+    ADD_ROWS.forEach(function (row) {
+      var q = ADD_QTY[row.rid] || 0;
+      if (q) total += rowPrice(row) * q;
     });
     return total;
+  }
+  function addRefresh(row) {
+    var el = ADD_EL[row.rid];
+    if (el) {
+      var span = el.querySelector('.m span');
+      if (span) span.textContent = money(rowPrice(row));
+    }
+    var sum = $('#addSum');
+    if (sum) sum.textContent = money(addSum());
   }
   function paintAdd() {
     var box = $('#addLines');
     if (!box) return;
-    box.innerHTML = ITEMS.map(function (it, i) {
-      var cur = addDefaultSize(it);
-      var qty = ADD_QTY[addKey(it.name, cur.n)] || 0;
-      var opts = it.sizes.map(function (sz) {
-        return '<option value="' + esc(sz.n) + '">' + esc(sz.n) + '</option>';
-      }).join('');
-      return '<div class="add-item' + (qty ? ' on' : '') + '" data-addrow="' + i + '">' +
-        '<div class="m"><b>' + esc(it.name) + '</b><span>' + money(cur.p) + '</span></div>' +
-        '<select data-addsize="' + i + '">' + opts + '</select>' +
-        '<div class="stepper"><button type="button" data-addqty="' + i + '" data-d="-1">−</button>' +
-        '<b data-addnum="' + i + '">' + qty + '</b>' +
-        '<button type="button" data-addqty="' + i + '" data-d="1">+</button></div></div>';
-    }).join('');
-    $$('#addLines [data-addsize]').forEach(function (sel) {
-      var it = ITEMS[+sel.getAttribute('data-addsize')];
-      sel.value = addDefaultSize(it).n;
+    ADD_ROWS = addCatalog();
+    ADD_EL = {};
+    var html = '', lastSec = '';
+    ADD_ROWS.forEach(function (row) {
+      if (row.sec !== lastSec) { html += '<div class="add-sec">' + esc(row.sec) + '</div>'; lastSec = row.sec; }
+      var qty = ADD_QTY[row.rid] || 0;
+      var picksHtml = '';
+      if (row.def) {
+        var list = bannerItems(row);
+        var cur = bannerPicks(row);
+        picksHtml = '<div class="add-picks">';
+        for (var i = 0; i < row.def.picks; i++) {
+          picksHtml += '<select data-pick="' + i + '">' + list.map(function (it) {
+            return '<option value="' + esc(it.id) + '"' + (cur[i] === it.id ? ' selected' : '') + '>' + esc(it.name) + '</option>';
+          }).join('') + '</select>';
+        }
+        picksHtml += '</div>';
+      }
+      html += '<div class="add-item' + (qty ? ' on' : '') + (row.def ? ' add-banner' : '') + '" data-row="' + esc(row.rid) + '">' +
+        '<div class="m"><b>' + esc(row.name) + '</b><span>' + money(rowPrice(row)) + '</span>' + picksHtml + '</div>' +
+        (row.sizes ? '<select class="add-size" data-size="' + esc(row.rid) + '">' + row.sizes.map(function (sz) {
+          return '<option value="' + esc(sz.n) + '"' + (rowSize(row) === sz.n ? ' selected' : '') + '>' + esc(sz.n) + '</option>';
+        }).join('') + '</select>' : '') +
+        '<div class="stepper"><button type="button" data-addqty="' + esc(row.rid) + '" data-d="-1">−</button>' +
+        '<b data-addnum="' + esc(row.rid) + '">' + qty + '</b>' +
+        '<button type="button" data-addqty="' + esc(row.rid) + '" data-d="1">+</button></div>' +
+        '</div>';
+    });
+    box.innerHTML = html;
+    ADD_ROWS.forEach(function (row) {
+      var el = box.querySelector('[data-row="' + row.rid + '"]');
+      if (el) ADD_EL[row.rid] = el;
+    });
+    $$('#addLines [data-size]').forEach(function (sel) {
       sel.addEventListener('change', function () {
-        var q = ADD_QTY[addKey(it.name, sel.value)] || 0;
-        var row = sel.closest('.add-item');
-        row.classList.toggle('on', q > 0);
-        row.querySelector('[data-addnum]').textContent = q;
-        var sz = it.sizes.filter(function (x) { return x.n === sel.value; })[0];
-        row.querySelector('.m span').textContent = money(sz ? sz.p : 0);
-        $('#addSum').textContent = money(addSum());
+        var rid = sel.getAttribute('data-size');
+        ADD_SIZE[rid] = sel.value;
+        var row = ADD_ROWS.filter(function (r) { return r.rid === rid; })[0];
+        if (row) addRefresh(row);
+      });
+    });
+    $$('#addLines [data-pick]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var wrap = sel.closest('.add-item');
+        var rid = wrap ? wrap.getAttribute('data-row') : '';
+        var row = ADD_ROWS.filter(function (r) { return r.rid === rid; })[0];
+        if (!row) return;
+        var idx = +sel.getAttribute('data-pick');
+        bannerPicks(row)[idx] = sel.value;
+        addRefresh(row);
       });
     });
     $$('#addLines [data-addqty]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var i = +btn.getAttribute('data-addqty');
-        var it = ITEMS[i];
-        var sizeName = document.querySelector('[data-addsize="' + i + '"]').value;
-        var key = addKey(it.name, sizeName);
-        var next = (ADD_QTY[key] || 0) + (+btn.getAttribute('data-d'));
-        if (next <= 0) delete ADD_QTY[key]; else ADD_QTY[key] = next;
-        paintAdd();
+        var rid = btn.getAttribute('data-addqty');
+        var next = (ADD_QTY[rid] || 0) + (+btn.getAttribute('data-d'));
+        if (next <= 0) delete ADD_QTY[rid]; else ADD_QTY[rid] = next;
+        var row = ADD_ROWS.filter(function (r) { return r.rid === rid; })[0];
+        var num = btn.parentNode.querySelector('[data-addnum]');
+        if (num) num.textContent = ADD_QTY[rid] || 0;
+        if (row && ADD_EL[rid]) ADD_EL[rid].classList.toggle('on', (ADD_QTY[rid] || 0) > 0);
+        var sum = $('#addSum');
+        if (sum) sum.textContent = money(addSum());
       });
     });
     $('#addSum').textContent = money(addSum());
   }
   function openAdd() {
     if (!TRACK_CODE) return;
-    ADD_QTY = {};
+    ADD_QTY = {}; ADD_SIZE = {}; ADD_PICKS = {};
     $('#addWa').hidden = true;
     $('#addSend').disabled = false;
     paintAdd();
@@ -1099,13 +1201,10 @@
   }
   function addLinesPayload() {
     var out = [];
-    Object.keys(ADD_QTY).forEach(function (k) {
-      var parts = k.split('|');
-      var it = ITEMS.filter(function (x) { return x.name === parts[0]; })[0];
-      if (!it) return;
-      var sz = it.sizes.filter(function (x) { return x.n === parts[1]; })[0];
-      if (!sz) return;
-      out.push({ name: it.name, size: sz.n, qty: ADD_QTY[k], price: sz.p });
+    ADD_ROWS.forEach(function (row) {
+      var q = ADD_QTY[row.rid] || 0;
+      if (!q) return;
+      out.push({ name: row.name, size: rowSize(row), qty: q, price: rowPrice(row) });
     });
     return out;
   }

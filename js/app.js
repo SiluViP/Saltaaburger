@@ -1054,7 +1054,7 @@
       var cur = addDefaultSize(it);
       var qty = ADD_QTY[addKey(it.name, cur.n)] || 0;
       var opts = it.sizes.map(function (sz) {
-        return '<option value="' + esc(sz.n) + '">' + esc(sz.n) + ' · ' + money(sz.p) + '</option>';
+        return '<option value="' + esc(sz.n) + '">' + esc(sz.n) + '</option>';
       }).join('');
       return '<div class="add-item' + (qty ? ' on' : '') + '" data-addrow="' + i + '">' +
         '<div class="m"><b>' + esc(it.name) + '</b><span>' + money(cur.p) + '</span></div>' +

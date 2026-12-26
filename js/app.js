@@ -123,15 +123,18 @@
   /* ---------- offers / fries / extras ---------- */
   function renderOffers() {
     var sec = $('#offers');
+    var liveOffers = OFFERS.map(function (o, i) { return { o: o, i: i }; })
+      .filter(function (x) { return offerLive(x.o); });
     var head = sec && $('.sec-head p', sec);
-    if (head) head.textContent = OFFERS.length === 1 ? 'عرض واحد' : (OFFERS.length + ' عروض');
-    if (sec) sec.style.display = OFFERS.length ? '' : 'none';
-    $('#offerList').innerHTML = OFFERS.map(function (o, i) {
+    if (head) head.textContent = liveOffers.length === 1 ? 'عرض واحد' : (liveOffers.length + ' عروض');
+    if (sec) sec.style.display = liveOffers.length ? '' : 'none';
+    $('#offerList').innerHTML = liveOffers.map(function (x, i) {
+      var o = x.o, oi = x.i;
       return '<article class="ocard" data-reveal style="transition-delay:' + (i * 70) + 'ms">' +
         '<div class="otop"><h3>' + o.name + '</h3>' +
           '<span class="oprice"><b>' + o.price + '</b><small>ج.م</small></span></div>' +
         '<p>' + o.desc + '</p>' +
-        '<button class="oadd" data-add-offer="' + i + '">ضيف العرض <svg width="13" height="13"><use href="#i-plus"/></svg></button>' +
+        '<button class="oadd" data-add-offer="' + oi + '">ضيف العرض <svg width="13" height="13"><use href="#i-plus"/></svg></button>' +
       '</article>';
     }).join('');
   }
@@ -531,7 +534,7 @@
   var os = { def:null, picked:[], origin:null };
 
   function openOffer(id, originEl) {
-    var def = OFFER_DEFS[id]; if (!def) return;
+    var def = OFFER_DEFS[id]; if (!def || !bannerLive(def)) return;
     os = { def:def, picked:[], origin:originEl || null };
     $('#osTitle').textContent = def.name;
     $('#osSub').textContent = def.sub;
@@ -579,7 +582,7 @@
   document.addEventListener('click', function (e) {
     var banner = e.target.closest('[data-offer]');
     if (banner) {
-      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      if (!bannerLive(OFFER_DEFS[banner.getAttribute('data-offer')])) return;
       openOffer(banner.getAttribute('data-offer'), banner);
       return;
     }
@@ -610,7 +613,7 @@
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (el.hasAttribute('data-offer')) {
       e.preventDefault();
-      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      if (!bannerLive(OFFER_DEFS[el.getAttribute('data-offer')])) return;
       openOffer(el.getAttribute('data-offer'), el);
     }
     else if (el.hasAttribute('data-ospick')) { e.preventDefault(); el.click(); }
@@ -619,7 +622,7 @@
   $('#osAdd').addEventListener('click', function () {
     var def = os.def;
     if (!def || os.picked.length !== def.picks) return;
-    if (!offersLive()) { closeSheets(); toast('العرض خلص'); return; }
+    if (!bannerLive(def)) { closeSheets(); toast('العرض خلص'); return; }
     var counts = {}, order = [];
     os.picked.forEach(function (id) {
       if (!counts[id]) { counts[id] = 0; order.push(id); }
@@ -640,44 +643,76 @@
   Object.keys(OFFER_DEFS).forEach(function (k) { OFFER_NAMES[OFFER_DEFS[k].name] = true; });
   function isOfferLine(l) { return !!(l && OFFER_NAMES[l.name]); }
 
-  /* الساعة كلها بتتحسب بالتوقيت العالمي في الإعدادات، فمفيش اعتماد على توقيت
-     جهاز الزبون: الفتح ٢٤ ديسمبر ٠٠:٠٠ القاهرة، والقفل ٢٦ ديسمبر ٠٠:٠٠ القاهرة. */
-  function offersWindow() {
-    var cfg = window.SALTA_OFFERS || {};
-    return { s: Date.parse(cfg.start || ''), e: Date.parse(cfg.end || '') };
+  /* ---------- نوافذ العروض ---------- */
+  /* كل عرض وكل بانر ليه start و end اختياريين بصيغة YYYY-MM-DD، وبيتحسبوا
+     بتوقيت القاهرة مش بتوقيت جهاز الزبون. من غير تاريخ = شغال على طول. */
+  function cairoToday() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date());
+    } catch (e) {
+      var d = new Date();
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    }
+  }
+  function cairoOffsetMs(dt) {
+    var parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Cairo', hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).formatToParts(dt);
+    var o = {};
+    parts.forEach(function (p) { o[p.type] = p.value; });
+    var asUTC = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second);
+    return asUTC - dt.getTime();
+  }
+  /* أول لحظة في اليوم ده بتوقيت القاهرة */
+  function dayStart(dateStr) {
+    var p = String(dateStr || '').split('-');
+    if (p.length !== 3) return NaN;
+    var base = Date.UTC(+p[0], +p[1] - 1, +p[2], 0, 0, 0);
+    var guess = base;
+    for (var i = 0; i < 2; i++) guess = base - cairoOffsetMs(new Date(guess));
+    return guess;
+  }
+  function inWindow(o) {
+    var t = cairoToday();
+    var s = o && o.start ? String(o.start).slice(0, 10) : '';
+    var e = o && o.end ? String(o.end).slice(0, 10) : '';
+    if (s && t < s) return false;
+    if (e && t > e) return false;
+    return true;
+  }
+  function bannerLive(def) { return !!def && def.active !== false && inWindow(def); }
+  function offerLive(o) { return !!o && !o.hidden && inWindow(o); }
+  function offersLive() {
+    return Object.keys(OFFER_DEFS).some(function (k) { return bannerLive(OFFER_DEFS[k]); });
+  }
+  /* أقرب نهاية بين البانرات الشغالة، عشان العدّاد يعرف بيعدّ لإيه */
+  function nearestEnd() {
+    var best = NaN;
+    Object.keys(OFFER_DEFS).forEach(function (k) {
+      var d = OFFER_DEFS[k];
+      if (!bannerLive(d) || !d.end) return;
+      var at = dayStart(d.end);
+      if (isNaN(at)) return;
+      at += 86400000;
+      if (isNaN(best) || at < best) best = at;
+    });
+    return best;
   }
 
-  /* ?offers= بيشتغل على عنوان المعاينة بس، واللينك الحقيقي بيتجاهله. */
-  function overrideMode() {
-    var cfg = window.SALTA_OFFERS || {};
-    var hosts = cfg.previewHosts || [];
-    if (hosts.indexOf(location.hostname) < 0) return '';
-    var q = (location.search.match(/[?&]offers=(on|off|1|0)/i) || [])[1];
-    if (!q) return '';
-    return /^(on|1)$/i.test(q) ? 'on' : 'off';
-  }
-
-  /* before = تيزر (البوسترات ظاهرة بس مش بتشتغل) · live = العرض شغّال · after = خلص */
-  function offersState() {
-    var cfg = window.SALTA_OFFERS || {};
-    var mode = overrideMode() || String(cfg.mode || 'auto').toLowerCase();
-    if (mode === 'on') return 'live';
-    if (mode === 'off') return 'after';
-    var w = offersWindow();
-    if (isNaN(w.s) || isNaN(w.e)) return 'after';
-    var now = Date.now();
-    if (now < w.s) return 'before';
-    if (now < w.e) return 'live';
-    return 'after';
-  }
-  function offersLive() { return offersState() === 'live'; }
-
-  /* أي سطر عرض قعد في السلة بعد ما الوقت خلص بيتشال، ومينفعش يتبعت. */
+  /* أي سطر عرض في السلة مش شغال دلوقتي بيتشال. */
   function dropExpiredOffers(announce) {
-    if (offersLive()) return false;
     var dropped = 0;
     Object.keys(cart).forEach(function (k) {
-      if (isOfferLine(cart[k])) { delete cart[k]; dropped++; }
+      var line = cart[k];
+      if (!line) return;
+      var def = null;
+      Object.keys(OFFER_DEFS).forEach(function (b) { if (OFFER_DEFS[b].name === line.name) def = OFFER_DEFS[b]; });
+      var off = OFFERS.filter(function (o) { return o.name === line.name; })[0];
+      if ((def && !bannerLive(def)) || (off && !offerLive(off))) { delete cart[k]; dropped++; }
     });
     if (!dropped) return false;
     paintCart();
@@ -685,25 +720,23 @@
     return true;
   }
 
-  /* بداية ونهاية العرض بيتشافوا وهما مفتوحين كمان، من غير ما الزبون يعمل ريفريش. */
+  /* نص الليل بتوقيت القاهرة: أول لحظة ممكن يتغيّر فيها أي عرض */
   var boundaryTimer;
   function scheduleBoundary() {
     clearTimeout(boundaryTimer);
-    var w = offersWindow();
-    if (isNaN(w.s) || isNaN(w.e)) return;
-    var now = Date.now();
-    var next = now < w.s ? w.s : (now < w.e ? w.e : 0);
-    if (!next) return;
-    var ms = next - now + 1500;
-    if (ms <= 0 || ms >= 2147000000) return;
+    var at = dayStart(cairoToday());
+    if (isNaN(at)) return;
+    var ms = at + 86400000 - Date.now() + 2000;
+    if (ms <= 0 || ms > 2147000000) return;
     boundaryTimer = setTimeout(function () {
       paintOfferState();
-      if (offersState() !== 'live') { closeSheets(); dropExpiredOffers(true); }
+      renderOffers();
+      dropExpiredOffers(true);
       scheduleBoundary();
     }, ms);
   }
 
-  /* ---------- teaser countdown ---------- */
+  /* ---------- العدّاد ---------- */
   var cdTimer = null;
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function setCd(id, val, hide) {
@@ -713,32 +746,18 @@
     var cell = el.parentNode;
     if (cell) cell.classList.toggle('off', !!hide);
   }
-  /* العدّاد بيعرف هو بيعدّ لإيه: قبل البداية = لبداية العرض، وهو شغّال = لنهايته.
-     السطر فوق الخانات بيقول ده صريح عشان محدش يفهمه غلط. */
   function cdGoal() {
-    var st = offersState();
-    var w = offersWindow();
-    if (st === 'before') return { at: w.s, label: 'العرض يبدأ الخميس الساعة 2 العصر' };
-    if (st === 'live') return { at: w.e, label: 'العرض بيخلص بعد' };
-    return null;
+    var at = nearestEnd();
+    if (isNaN(at)) return null;
+    return { at: at, label: 'العرض بيخلص بعد' };
   }
   function tickCountdown() {
     var goal = cdGoal();
-    if (!goal) {
-      stopCountdown();
-      paintOfferState();
-      scheduleBoundary();
-      return;
-    }
+    if (!goal) { stopCountdown(); return; }
     var line = $('.ob-t1');
     if (line && line.textContent !== goal.label) line.textContent = goal.label;
     var left = goal.at - Date.now();
-    if (left <= 0) {
-      stopCountdown();
-      paintOfferState();
-      scheduleBoundary();
-      return;
-    }
+    if (left <= 0) { stopCountdown(); paintOfferState(); scheduleBoundary(); return; }
     var t = Math.floor(left / 1000);
     var d = Math.floor(t / 86400);
     setCd('cdD', d, d === 0);
@@ -756,33 +775,35 @@
   }
 
   function paintOfferState() {
-    var st = offersState();
-    var live = st === 'live';
-    document.body.classList.toggle('offers-teaser', st === 'before');
-    document.body.classList.toggle('offers-live', live);
-    var teaser = $('#obTeaser');
-    if (teaser) teaser.hidden = st === 'after';
-    var cdLine = $('.ob-t1');
-    if (cdLine) cdLine.textContent = live ? 'العرض بيخلص بعد' : 'العرض يبدأ الخميس الساعة 2 العصر';
+    var anyLive = false;
     $$('.obanner').forEach(function (b) {
       var def = OFFER_DEFS[b.getAttribute('data-offer')];
-      if (!def) return;
-      var t = $('.ob-txt', b);
-      if (t) {
-        $('b', t).textContent = live ? def.cta : 'يبدأ الخميس الساعة 2 العصر';
-        $('small', t).textContent = live ? def.ctaSub : 'استنى العرض';
+      var live = bannerLive(def);
+      if (live) anyLive = true;
+      b.style.display = live ? '' : 'none';
+      b.setAttribute('aria-disabled', live ? 'false' : 'true');
+      if (def) {
+        var t = $('.ob-txt', b);
+        if (t) {
+          $('b', t).textContent = def.cta;
+          $('small', t).textContent = def.ctaSub;
+        }
       }
       var plus = $('.ob-plus', b);
       if (plus) plus.classList.toggle('locked', !live);
-      b.setAttribute('aria-disabled', live ? 'false' : 'true');
     });
-    if (st === 'after') { stopCountdown(); setCd('cdD', 0, true); setCd('cdH', 0); setCd('cdM', 0); setCd('cdS', 0); }
-    else startCountdown();
+    document.body.classList.toggle('offers-live', anyLive);
+    document.body.classList.remove('offers-teaser');
+    var teaser = $('#obTeaser');
+    var goal = anyLive ? cdGoal() : null;
+    if (teaser) teaser.hidden = !goal;
+    if (goal) startCountdown();
+    else stopCountdown();
   }
 
   function initOffers() {
     paintOfferState();
-    if (offersState() === 'after') dropExpiredOffers(false);
+    dropExpiredOffers(false);
     scheduleBoundary();
   }
 
@@ -848,7 +869,9 @@
     (n.banners || []).forEach(function (b) {
       var d = OFFER_DEFS[b.id];
       if (!d) return;
-      if (b.active === false) { delete OFFER_DEFS[b.id]; return; }
+      d.active = b.active !== false;
+      if (b.start) d.start = String(b.start).slice(0, 10); else delete d.start;
+      if (b.end) d.end = String(b.end).slice(0, 10); else delete d.end;
       if (b.name) d.name = b.name;
       if (typeof b.base === 'number') { d.base = b.base; d.ctaSub = 'من ' + b.base + ' ج.م'; }
       if (b.prices && typeof b.prices === 'object') d.prices = b.prices;

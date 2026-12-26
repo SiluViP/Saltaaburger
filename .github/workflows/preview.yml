@@ -28,6 +28,7 @@ jobs:
         run: |
           mkdir -p dist
           cp -r index.html menu.html manifest.webmanifest sw.js css js img fonts icons dist/
+          cp _headers dist/
 
       - name: Deploy preview branch
         env:

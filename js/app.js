@@ -5,27 +5,27 @@
   var ITEMS = [
     { id:'spongebob', name:'سبونج بوب الطباخ', tag:null,
       desc:'بيج تيستي + خس + خيار مخلل + صوص شيدر',
-      img:'img/spongebob-w.webp', lg:'img/spongebob-lg-w.webp',
+      img:'img/spongebob-w.jpg', lg:'img/spongebob-lg-w.jpg',
       sizes:[{n:'سنجل',p:105},{n:'دبل',p:145},{n:'تريبل',p:185},{n:'كواترو',p:225}] },
     { id:'shafiq', name:'شفيق الكاشير', tag:null,
       desc:'بيج تيستي + خس + خيار مخلل + صوص شيدر + صوص باربيكيو',
-      img:'img/shafiq-w.webp', lg:'img/shafiq-lg-w.webp',
+      img:'img/shafiq-w.jpg', lg:'img/shafiq-lg-w.jpg',
       sizes:[{n:'سنجل',p:110},{n:'دبل',p:150},{n:'تريبل',p:190},{n:'كواترو',p:230}] },
     { id:'mr-salta', name:'مستر سلطع', tag:{t:'الأكثر طلباً',k:'best'},
       desc:'بيج تيستي + خس + خيار مخلل + بصل مكرمـل + صوص شيدر + صوص مستر سلطع',
-      img:'img/mr-salta-w.webp', lg:'img/mr-salta-lg-w.webp',
+      img:'img/mr-salta-w.jpg', lg:'img/mr-salta-lg-w.jpg',
       sizes:[{n:'سنجل',p:115},{n:'دبل',p:155},{n:'تريبل',p:195},{n:'كواترو',p:235}] },
     { id:'shamshon', name:'شمشون الجبار', tag:{t:'حار',k:'hot'},
       desc:'بيج تيستي + خس + خيار مخلل + بصل مكرمـل + هالبينو + صوص شيدر + صوص شمشون الحار',
-      img:'img/shamshon-w.webp', lg:'img/shamshon-lg-w.webp',
+      img:'img/shamshon-w.jpg', lg:'img/shamshon-lg-w.jpg',
       sizes:[{n:'سنجل',p:115},{n:'دبل',p:155},{n:'تريبل',p:195},{n:'كواترو',p:235}] },
     { id:'saree3', name:'سريع الحلزونة', tag:null,
       desc:'بيج تيستي + خس + خيار مخلل + بصل مكرمـل + صوص باربيكيو + صوص شيدر + موزاريلا',
-      img:'img/saree3-w.webp', lg:'img/saree3-lg-w.webp',
+      img:'img/saree3-w.jpg', lg:'img/saree3-lg-w.jpg',
       sizes:[{n:'سنجل',p:120},{n:'دبل',p:160},{n:'تريبل',p:200},{n:'كواترو',p:240}] },
     { id:'madam', name:'مدام نفيخة', tag:null,
       desc:'بيج تيستي + خس + خيار مخلل + بصل مكرمـل + موزاريلا + صوص شيدر + صوص رانش مع اصابع موزاريلا',
-      img:'img/madam-w.webp', lg:'img/madam-lg-w.webp',
+      img:'img/madam-w.jpg', lg:'img/madam-lg-w.jpg',
       sizes:[{n:'دبل',p:175},{n:'تريبل',p:215},{n:'كواترو',p:255}] }
   ];
 
@@ -476,7 +476,7 @@
   var OFFER_DEFS = {
     seas: {
       id:'seas', name:'عرض أعالي البحار', picks:3, base:400,
-      img:'img/offer-seas.webp',
+      img:'img/offer-seas.jpg',
       sub:'اختار 3 سندوتشات دبل من المنيو — وينفع تكرر نفس السندوتش.',
       cta:'اختار الـ3 سندوتشات', ctaSub:'من 400 ج.م',
       note:'مدام نفيخة غير متاحة في العرض.',
@@ -485,7 +485,7 @@
     },
     qursan: {
       id:'qursan', name:'عرض القرصان', picks:1, base:180,
-      img:'img/offer-qursan.webp',
+      img:'img/offer-qursan.jpg',
       sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
       cta:'اختار السندوتش', ctaSub:'من 180 ج.م',
       note:'مدام نفيخة بالكومبو بـ200 ج.م.',

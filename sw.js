@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v59-2026-12-26';
+const VERSION = 'salta-v58-2026-12-26';
 const CACHE = VERSION;
 
 /* Everything the site needs is served from this origin: no CDN dependencies. */
@@ -18,22 +18,22 @@ const ASSETS = [
   'icons/icon-512-maskable.png',
   'icons/apple-touch-icon-180.png',
   'img/logo.png',
-  'img/hero-w.webp',
+  'img/hero-w.jpg',
   'img/og-card.jpg',
-  'img/offer-seas.webp',
-  'img/offer-qursan.webp',
-  'img/madam-lg-w.webp',
-  'img/madam-w.webp',
-  'img/mr-salta-lg-w.webp',
-  'img/mr-salta-w.webp',
-  'img/saree3-lg-w.webp',
-  'img/saree3-w.webp',
-  'img/shafiq-lg-w.webp',
-  'img/shafiq-w.webp',
-  'img/shamshon-lg-w.webp',
-  'img/shamshon-w.webp',
-  'img/spongebob-lg-w.webp',
-  'img/spongebob-w.webp'
+  'img/offer-seas.jpg',
+  'img/offer-qursan.jpg',
+  'img/madam-lg-w.jpg',
+  'img/madam-w.jpg',
+  'img/mr-salta-lg-w.jpg',
+  'img/mr-salta-w.jpg',
+  'img/saree3-lg-w.jpg',
+  'img/saree3-w.jpg',
+  'img/shafiq-lg-w.jpg',
+  'img/shafiq-w.jpg',
+  'img/shamshon-lg-w.jpg',
+  'img/shamshon-w.jpg',
+  'img/spongebob-lg-w.jpg',
+  'img/spongebob-w.jpg'
 ];
 
 self.addEventListener('install', function (event) {

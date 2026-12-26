@@ -2,13 +2,11 @@
 @font-face{font-family:'Cairo';src:url('../fonts/cairo-la.woff2') format('woff2');font-weight:200 1000;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 /* ============================================================
-   PALETTE — pulled from img/logo.png
-   cream #FBEEDE / #FDF3E3 / #F2E3CF · deep brown #2E1810
+   PALETTE — the logo's own colours, sampled from img/logo.png
+   page ground #FBEEDE (the badge cream) · deep brown #2E1810
    rust #883B1D · brighter orange #C2410C · tan #BD9A7A
-   Two themes: A "cream" (badge cream) and B "black" (black page, cream ink, brown surfaces)
    ============================================================ */
 :root{
-  /* A — cream-led (default) */
   --bg:#FBEEDE; --bg-2:#F7E8D4; --bg-deep:#F3E1C9; --bg-rgb:251,238,222;
   --panel:#FFF7EC; --panel-2:#FDF3E3; --card:#F8EAD6; --fg:#2E1810;
   --plate:#F2E3CF; --sheet-1:#FFF8EE; --sheet-2:#FBEEDE;
@@ -17,7 +15,7 @@
   --ink:#2E1810; --ink-soft:#54331F; --ink-soft-2:#6B4A34;
   --muted:#7A5539; --muted-2:#7C583B; --ink-warm:#8A6440;
   --line:rgba(46,24,16,.12); --line-strong:rgba(46,24,16,.24); --ov:46,24,16;
-  --acc-1:#C2410C; --acc-2:#883B1D; --acc-3:#A8522A; --acc-rgb:194,65,12;
+  --acc-1:#B63A0A; --acc-2:#883B1D; --acc-3:#A8522A; --acc-rgb:182,58,10;
   --orange:#883B1D; --orange-2:#C2410C;
   --on-accent:#FFF4E6; --on-accent-rgb:255,244,230;
   --gold:#8A3B12; --gold-2:#9A4A1C; --gold-hot:#E8811F; --gold-hot-2:#D96A16; --gold-rgb:194,65,12;
@@ -35,30 +33,7 @@
   --ease:cubic-bezier(.16,1,.3,1); --spring:cubic-bezier(.34,1.56,.64,1);
   --pad:18px;
 }
-/* B — black-led */
-html[data-theme="black"]{
-  --bg:#000000; --bg-2:#0A0705; --bg-deep:#000000; --bg-rgb:0,0,0;
-  --panel:#2E1810; --panel-2:#3A2016; --card:#2E1810; --fg:#FBEEDE;
-  --plate:#1A0F0A; --sheet-1:#3A2016; --sheet-2:#140C07;
-  --foot-bg:rgba(10,7,5,.92); --toast-bg:rgba(46,24,16,.96); --toast-ink:#FBEEDE;
-  --scrim:rgba(0,0,0,.62); --hdr-stuck:rgba(0,0,0,.86); --loader-1:#241206;
-  --ink:#FBEEDE; --ink-soft:#E2D0BA; --ink-soft-2:#C9B49A;
-  --muted:#B99C82; --muted-2:#9A8069; --ink-warm:#BD9A7A;
-  --line:rgba(251,238,222,.10); --line-strong:rgba(251,238,222,.18); --ov:251,238,222;
-  --acc-1:#E8590C; --acc-2:#C2410C; --acc-3:#FF8A3D; --acc-rgb:232,89,12;
-  --orange:#C2410C; --orange-2:#E8590C;
-  --on-accent:#FFF4E6; --on-accent-rgb:255,244,230;
-  --gold:#FFD166; --gold-2:#FFCF7A; --gold-hot:#FFD166; --gold-hot-2:#FF9F1A; --gold-rgb:255,209,102;
-  --amber:#FFB020;
-  --em-1:#FBEEDE; --em-2:#FFCF7A; --em-3:#FF8A3D;
-  --shadow:#000000; --shadow-rgb:0,0,0; --photo-shade:rgba(0,0,0,.5);
-  --ocard-1:#2E1810; --ocard-2:#1A0F0A;
-  --ob-teaser-1:#2E1810; --ob-teaser-2:#241206; --ob-teaser-3:#1A0D06;
-  --ob-bar-1:#2E1810; --ob-bar-2:#1E0F08; --ob-ink:#FBEEDE;
-  --hot-ink:#FF9B9B; --hot-rgb:255,60,60;
-  --wa:#25d366; --wa-1:#3ee27b; --wa-2:#1fb85a; --on-wa:#062a12; --green:#25d366;
-  --ig:#F0A0C8;
-}
+
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
 body{
@@ -616,11 +591,3 @@ body.offers-live .ob-cd-cell{border-color:rgba(var(--acc-rgb),.32)}
   color:var(--gold-2);background:rgba(var(--gold-rgb),.08);border:1px dashed rgba(var(--gold-rgb),.32)}
 .sheet-foot .sheet-add{margin-top:0}
 .sheet-add[disabled]{opacity:.42;box-shadow:none;filter:grayscale(.35)}
-
-/* ---------- preview-only palette switch (A cream / B black) ---------- */
-.theme-sw{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom));inset-inline-start:14px;z-index:70;
-  display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--panel);
-  border:1px solid var(--line-strong);box-shadow:0 14px 28px -18px var(--shadow)}
-.theme-sw button{font-size:10.5px;font-weight:900;padding:6px 11px;border-radius:99px;color:var(--muted);
-  transition:background .3s var(--ease),color .3s}
-.theme-sw button.on{background:linear-gradient(135deg,var(--acc-1),var(--acc-2));color:var(--on-accent)}

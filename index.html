@@ -29,7 +29,6 @@
 <link rel="preload" href="fonts/cairo-ar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="img/hero-w.jpg" as="image">
 <link rel="stylesheet" href="css/app.css">
-<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("salta-theme")||"cream")}catch(e){document.documentElement.setAttribute("data-theme","cream")}</script>
 </head>
 <body>
 
@@ -255,15 +254,5 @@
 <div class="toast" id="toast"><div id="toastMsg">تمت الإضافة</div></div>
 
 <script src="js/app.js"></script>
-<div class="theme-sw" id="themeSw" role="group" aria-label="نسخة الألوان">
-  <button type="button" data-t="cream">كريمي</button>
-  <button type="button" data-t="black">أسود</button>
-</div>
-<script>(function(){var r=document.documentElement,b=document.querySelectorAll('#themeSw button');
-function paint(){var t=r.getAttribute('data-theme')||'cream';for(var i=0;i<b.length;i++){b[i].classList.toggle('on',b[i].getAttribute('data-t')===t)}
-var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',t==='black'?'#000000':'#FBEEDE');}
-for(var i=0;i<b.length;i++){(function(x){x.addEventListener('click',function(){r.setAttribute('data-theme',x.getAttribute('data-t'));
-try{localStorage.setItem('salta-theme',x.getAttribute('data-t'))}catch(e){}paint();});})(b[i]);}
-paint();})();</script>
 </body>
 </html>

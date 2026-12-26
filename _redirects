@@ -1,0 +1,19 @@
+# Old image addresses keep working after the WebP move.
+# A visitor whose browser still runs the previous script asks for these .jpg paths;
+# without this they fall through to the site shell (an HTML 200) and the photo breaks.
+
+/img/hero-w.jpg /img/hero-w.webp 302
+/img/offer-seas.jpg /img/offer-seas.webp 302
+/img/offer-qursan.jpg /img/offer-qursan.webp 302
+/img/spongebob-w.jpg /img/spongebob-w.webp 302
+/img/shafiq-w.jpg /img/shafiq-w.webp 302
+/img/mr-salta-w.jpg /img/mr-salta-w.webp 302
+/img/shamshon-w.jpg /img/shamshon-w.webp 302
+/img/saree3-w.jpg /img/saree3-w.webp 302
+/img/madam-w.jpg /img/madam-w.webp 302
+/img/spongebob-lg-w.jpg /img/spongebob-lg-w.webp 302
+/img/shafiq-lg-w.jpg /img/shafiq-lg-w.webp 302
+/img/mr-salta-lg-w.jpg /img/mr-salta-lg-w.webp 302
+/img/shamshon-lg-w.jpg /img/shamshon-lg-w.webp 302
+/img/saree3-lg-w.jpg /img/saree3-lg-w.webp 302
+/img/madam-lg-w.jpg /img/madam-lg-w.webp 302

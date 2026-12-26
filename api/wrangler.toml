@@ -1,0 +1,12 @@
+name = "salta-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "salta-db"
+database_id = "1b293ec4-d6de-4a5b-9313-da468788720f"

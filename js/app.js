@@ -84,6 +84,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var money = function (n) { return n + ' ج.م'; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var cart = {};           // key -> {name, size, price, qty, img}
   var order = { subtotal: 0, fee: 0, total: 0 };
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -99,19 +100,19 @@
   function renderItems() {
     var box = $('#items');
     box.innerHTML = ITEMS.map(function (it, i) {
-      var badge = it.tag ? '<span class="badge ' + it.tag.k + '">' + it.tag.t + '</span>' : '';
+      var badge = it.tag ? '<span class="badge ' + it.tag.k + '">' + esc(it.tag.t) + '</span>' : '';
       var sizes = it.sizes.map(function (s, si) {
         return '<button class="size' + (si === 0 ? ' on' : '') + '" data-item="' + it.id + '" data-si="' + si + '">' +
-          s.n + '<b>' + s.p + '</b></button>';
+          esc(s.n) + '<b>' + s.p + '</b></button>';
       }).join('');
       return '<article class="item" data-reveal style="transition-delay:' + (i * 60) + 'ms" data-open="' + it.id + '">' +
         '<div class="body">' +
-          '<h3>' + it.name + badge + '</h3>' +
-          '<p class="desc">' + it.desc + '</p>' +
+          '<h3>' + esc(it.name) + badge + '</h3>' +
+          '<p class="desc">' + esc(it.desc) + '</p>' +
           '<div class="sizes">' + sizes + '</div>' +
         '</div>' +
-        '<div class="thumb"><img src="' + it.img + '" alt="' + it.name + '" loading="lazy">' +
-          '<button class="add-fab" data-quick="' + it.id + '" aria-label="أضف ' + it.name + '"><svg width="15" height="15"><use href="#i-plus"/></svg></button>' +
+        '<div class="thumb"><img src="' + esc(it.img) + '" alt="' + esc(it.name) + '" loading="lazy">' +
+          '<button class="add-fab" data-quick="' + it.id + '" aria-label="أضف ' + esc(it.name) + '"><svg width="15" height="15"><use href="#i-plus"/></svg></button>' +
         '</div>' +
       '</article>';
     }).join('');
@@ -131,9 +132,9 @@
     $('#offerList').innerHTML = liveOffers.map(function (x, i) {
       var o = x.o, oi = x.i;
       return '<article class="ocard" data-reveal style="transition-delay:' + (i * 70) + 'ms">' +
-        '<div class="otop"><h3>' + o.name + '</h3>' +
+        '<div class="otop"><h3>' + esc(o.name) + '</h3>' +
           '<span class="oprice"><b>' + o.price + '</b><small>ج.م</small></span></div>' +
-        '<p>' + o.desc + '</p>' +
+        '<p>' + esc(o.desc) + '</p>' +
         '<button class="oadd" data-add-offer="' + oi + '">ضيف العرض <svg width="13" height="13"><use href="#i-plus"/></svg></button>' +
       '</article>';
     }).join('');
@@ -143,9 +144,9 @@
     $('#friesList').innerHTML = FRIES.map(function (f, i) {
       return '<article class="frow" data-reveal style="transition-delay:' + (i * 70) + 'ms">' +
         '<span class="idx">0' + (i + 1) + '</span>' +
-        '<div class="m"><h3>' + f.name + '</h3><p>' + f.desc + '</p></div>' +
+        '<div class="m"><h3>' + esc(f.name) + '</h3><p>' + esc(f.desc) + '</p></div>' +
         '<div class="pr"><b>' + f.price + '</b><small>ج.م</small></div>' +
-        '<button class="radd" data-add-fry="' + i + '" aria-label="أضف ' + f.name + '"><svg width="14" height="14"><use href="#i-plus"/></svg></button>' +
+        '<button class="radd" data-add-fry="' + i + '" aria-label="أضف ' + esc(f.name) + '"><svg width="14" height="14"><use href="#i-plus"/></svg></button>' +
       '</article>';
     }).join('');
   }
@@ -153,7 +154,7 @@
   function renderExtras() {
     $('#extrasList').innerHTML = EXTRAS.map(function (x, i) {
       return '<button class="ex" data-add-extra="' + i + '" data-reveal style="transition-delay:' + (i * 26) + 'ms">' +
-        '<span class="n">' + x.name + '</span><span class="p">' + x.price + '</span>' +
+        '<span class="n">' + esc(x.name) + '</span><span class="p">' + x.price + '</span>' +
         '<svg class="pl" width="11" height="11"><use href="#i-plus"/></svg></button>';
     }).join('');
   }
@@ -162,8 +163,8 @@
   function renderAreas() {
     var rows = '', opts = '';
     AREAS.forEach(function (band) {
-      rows += '<div class="area-row"><div class="n">' + band.names.join(' · ') + '</div><div class="f">' + band.fee + ' ج.م</div></div>';
-      band.names.forEach(function (n) { opts += '<option value="' + n + '" data-fee="' + band.fee + '">' + n + ' — ' + band.fee + ' ج.م</option>'; });
+      rows += '<div class="area-row"><div class="n">' + band.names.map(esc).join(' · ') + '</div><div class="f">' + band.fee + ' ج.م</div></div>';
+      band.names.forEach(function (n) { opts += '<option value="' + esc(n) + '" data-fee="' + band.fee + '">' + esc(n) + ' — ' + band.fee + ' ج.م</option>'; });
     });
     $('#areaList').innerHTML = rows;
     $('#areaSel').innerHTML = opts;
@@ -251,13 +252,13 @@
       return;
     }
     $('#cartLines').innerHTML = list.map(function (l) {
-      var thumb = l.img ? '<img src="' + l.img + '" alt="">' : '<div class="ph">' + l.name.charAt(0) + '</div>';
-      var meta = l.size ? (l.size + ' · ' + money(l.price)) : '';
+      var thumb = l.img ? '<img src="' + esc(l.img) + '" alt="">' : '<div class="ph">' + esc(l.name.charAt(0)) + '</div>';
+      var meta = l.size ? (esc(l.size) + ' · ' + money(l.price)) : '';
       return '<div class="cart-line">' + thumb +
-        '<div class="m"><b>' + l.name + '</b><span>' + meta + '</span></div>' +
+        '<div class="m"><b>' + esc(l.name) + '</b><span>' + meta + '</span></div>' +
         '<div class="p">' + money(l.price * l.qty) + '</div>' +
-        '<div class="stepper"><button data-dec="' + l.name + '|' + l.size + '">−</button><b>' + l.qty + '</b>' +
-        '<button data-inc="' + l.name + '|' + l.size + '">+</button></div>' +
+        '<div class="stepper"><button data-dec="' + esc(l.name) + '|' + esc(l.size) + '">−</button><b>' + l.qty + '</b>' +
+        '<button data-inc="' + esc(l.name) + '|' + esc(l.size) + '">+</button></div>' +
       '</div>';
     }).join('');
   }
@@ -310,7 +311,7 @@
   function paintItemSheet() {
     var it = isState.item; if (!it) return;
     $('#isSizes').innerHTML = it.sizes.map(function (s, i) {
-      return '<button class="size' + (i === isState.si ? ' on' : '') + '" data-issize="' + i + '">' + s.n + '<b>' + s.p + '</b></button>';
+      return '<button class="size' + (i === isState.si ? ' on' : '') + '" data-issize="' + i + '">' + esc(s.n) + '<b>' + s.p + '</b></button>';
     }).join('');
     $('#isQty').textContent = isState.qty;
     var newTotal = it.sizes[isState.si].p * isState.qty;
@@ -545,8 +546,8 @@
       var s = dblSize(it);
       var rowPrice = (def.prices && def.prices[it.id]) || s.p;
       return '<div class="osrow" role="button" tabindex="0" data-ospick="' + it.id + '">' +
-        '<span class="osimg"><img src="' + it.img + '" alt="" loading="lazy"></span>' +
-        '<span class="osm"><b>' + it.name + '</b><small>دبل · ' + rowPrice + ' ج.م</small></span>' +
+        '<span class="osimg"><img src="' + esc(it.img) + '" alt="" loading="lazy"></span>' +
+        '<span class="osm"><b>' + esc(it.name) + '</b><small>دبل · ' + rowPrice + ' ج.م</small></span>' +
         '<button class="osminus" type="button" data-osminus="' + it.id + '" aria-label="شيل واحد" hidden>−</button>' +
         '<span class="ostick"></span>' +
       '</div>';
@@ -860,7 +861,7 @@
     if (f) f.textContent = t;
     var count = AREAS.reduce(function (a, b) { return a + b.names.length; }, 0);
     var words = ['توصيل للجمالية', 'المنزلة', 'ميت سلسيل', 'المصرب', 'ميت مرجا', t, 'سماش برجر طازة', count + ' منطقة توصيل'];
-    var html = words.map(function (w) { return '<span><i></i>' + w + '</span>'; }).join('');
+    var html = words.map(function (w) { return '<span><i></i>' + esc(w) + '</span>'; }).join('');
     var tk = $('#ticker');
     if (tk) tk.innerHTML = html + html;
   }

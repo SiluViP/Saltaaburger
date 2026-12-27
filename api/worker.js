@@ -5,7 +5,15 @@ const PANEL_HTML = "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\">\n<head>\n<me
 /* ============================ helpers ============================ */
 const BUILD = '2026-12-25a';
 const JSONH = { 'content-type': 'application/json; charset=utf-8' };
-const BASE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+const BASE = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'strict-transport-security': 'max-age=15552000',
+  'x-frame-options': 'DENY',
+  'content-security-policy': "frame-ancestors 'none'",
+  'permissions-policy': 'camera=(), microphone=(), geolocation=()'
+};
+const PANEL_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://saltaburger.pages.dev https://preview.saltaburger.pages.dev; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), { status, headers: { ...JSONH, ...BASE, ...extra } });
@@ -692,7 +700,7 @@ export default {
 
       if (path === '/admin' || path === '/admin/') {
         return new Response(PANEL_HTML, {
-          headers: { ...BASE, 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-store' }
+          headers: { ...BASE, 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PANEL_CSP, 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-store' }
         });
       }
       if (path === '/robots.txt') return new Response('User-agent: *\nDisallow: /admin\nDisallow: /api/admin\n', { headers: { ...BASE, 'content-type': 'text/plain' } });

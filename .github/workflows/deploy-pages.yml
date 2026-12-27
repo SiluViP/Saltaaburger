@@ -27,7 +27,7 @@ jobs:
       - name: Collect the site files
         run: |
           mkdir -p dist
-          cp -r index.html menu.html manifest.webmanifest sw.js css js img fonts icons dist/
+          cp -r index.html 404.html _redirects menu.html manifest.webmanifest sw.js css js img fonts icons dist/
 
       - name: Deploy to Cloudflare Pages
         env:

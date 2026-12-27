@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v58-2026-12-26';
+const VERSION = 'salta-v60-2026-12-27';
 const CACHE = VERSION;
 
 /* Everything the site needs is served from this origin: no CDN dependencies. */
@@ -18,22 +18,22 @@ const ASSETS = [
   'icons/icon-512-maskable.png',
   'icons/apple-touch-icon-180.png',
   'img/logo.png',
-  'img/hero-w.jpg',
+  'img/hero-w.webp',
   'img/og-card.jpg',
-  'img/offer-seas.jpg',
-  'img/offer-qursan.jpg',
-  'img/madam-lg-w.jpg',
-  'img/madam-w.jpg',
-  'img/mr-salta-lg-w.jpg',
-  'img/mr-salta-w.jpg',
-  'img/saree3-lg-w.jpg',
-  'img/saree3-w.jpg',
-  'img/shafiq-lg-w.jpg',
-  'img/shafiq-w.jpg',
-  'img/shamshon-lg-w.jpg',
-  'img/shamshon-w.jpg',
-  'img/spongebob-lg-w.jpg',
-  'img/spongebob-w.jpg'
+  'img/offer-seas.webp',
+  'img/offer-qursan.webp',
+  'img/madam-lg-w.webp',
+  'img/madam-w.webp',
+  'img/mr-salta-lg-w.webp',
+  'img/mr-salta-w.webp',
+  'img/saree3-lg-w.webp',
+  'img/saree3-w.webp',
+  'img/shafiq-lg-w.webp',
+  'img/shafiq-w.webp',
+  'img/shamshon-lg-w.webp',
+  'img/shamshon-w.webp',
+  'img/spongebob-lg-w.webp',
+  'img/spongebob-w.webp'
 ];
 
 self.addEventListener('install', function (event) {
@@ -79,6 +79,20 @@ async function networkFirst(request) {
   }
 }
 
+/* Does this response actually belong to the kind of file the page asked for? */
+function typeMatches(request, response) {
+  if (response.type === 'opaque') return true;
+  const type = (response.headers.get('content-type') || '').toLowerCase();
+  const d = request.destination;
+  if (d === 'image') return type.indexOf('image/') === 0;
+  if (d === 'script') return type.indexOf('javascript') > -1;
+  if (d === 'style') return type.indexOf('text/css') === 0;
+  if (d === 'font') return type.indexOf('font') > -1 || type.indexOf('application/octet-stream') === 0;
+  if (d === 'manifest') return type.indexOf('json') > -1 || type.indexOf('manifest') > -1;
+  if (d === 'document') return type.indexOf('text/html') === 0;
+  return true;
+}
+
 /* Styles, fonts, scripts and images: cache first, refreshed by the next VERSION bump. */
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE);
@@ -86,7 +100,12 @@ async function cacheFirst(request) {
   if (cached) return cached;
   try {
     const response = await fetch(request);
-    if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone());
+    /* Only keep a response that really is the kind of file the request asked for. If a path
+       has moved, the server can answer with something else (a page, an error page); caching
+       that would leave the slot wrong until the next version bump. */
+    if (response && (response.ok || response.type === 'opaque') && typeMatches(request, response)) {
+      cache.put(request, response.clone());
+    }
     return response;
   } catch (error) {
     return new Response('', { status: 504, statusText: 'offline' });

@@ -947,14 +947,6 @@
 
   /* اللوحة بتحسب حالة العرض بتاريخ القاهرة: النهارده بين «من» و«لحد».
      نفس المنطق هنا بالظبط عشان اللوحة والموقع يقولوا نفس الكلام. */
-  function cairoToday() {
-    try {
-      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-    } catch (e) {
-      return new Date().toISOString().slice(0, 10);
-    }
-  }
-
   /* ?offers= بيشتغل على عنوان المعاينة بس، واللينك الحقيقي بيتجاهله. */
   function overrideMode() {
     var cfg = window.SALTA_OFFERS || {};
@@ -965,17 +957,36 @@
     return /^(on|1)$/i.test(q) ? 'on' : 'off';
   }
 
+  /* اللوحة بتحفظ تاريخ بس (من يوم / لحد يوم) من غير ساعة. فالعرض بيمشي زي
+     عرض ٢٤ ديسمبر: يفتح ٢ العصر في يوم البداية، ويقفل ٢ بعد نص الليل في
+     اليوم اللي بعد آخر يوم. لو التاريخ فاضي، الناحية دي مفتوحة على طول. */
+  var OFFER_START_HOUR = 14;   // ٢ العصر
+  var OFFER_END_HOUR = 26;     // ٢ بعد نص الليل من اليوم اللي بعده
+
+  function cairoAt(ymd, hour) {
+    var p = String(ymd || '').slice(0, 10).split('-');
+    if (p.length !== 3) return null;
+    var base = Date.UTC(+p[0], +p[1] - 1, +p[2]) + hour * 3600000;
+    if (isNaN(base)) return null;
+    return base - cairoOffsetHours(new Date(base)) * 3600000;
+  }
+  function bannerWindow(o) {
+    return {
+      s: (o && o.start) ? cairoAt(o.start, OFFER_START_HOUR) : null,
+      e: (o && o.end) ? cairoAt(o.end, OFFER_END_HOUR) : null
+    };
+  }
+
   /* live = شغال · soon = لسه بدري · done = خلص · off = مقفول */
   function winState(o) {
     if (!o || o.active === false || o.hidden) return 'off';
     var mode = overrideMode();
     if (mode === 'on') return 'live';
     if (mode === 'off') return 'done';
-    var t = cairoToday();
-    var s = o.start ? String(o.start).slice(0, 10) : '';
-    var e = o.end ? String(o.end).slice(0, 10) : '';
-    if (s && t < s) return 'soon';
-    if (e && t > e) return 'done';
+    var w = bannerWindow(o);
+    var now = Date.now();
+    if (w.s && now < w.s) return 'soon';
+    if (w.e && now >= w.e) return 'done';
     return 'live';
   }
   function bannerState(id) {
@@ -1028,14 +1039,6 @@
     } catch (e) {}
     return 2;
   }
-  /* بداية يوم قاهري (plusDays = 1 يبقى أول لحظة بعد اليوم ده). */
-  function cairoDayStart(ymd, plusDays) {
-    var p = String(ymd || '').slice(0, 10).split('-');
-    if (p.length !== 3) return null;
-    var base = Date.UTC(+p[0], +p[1] - 1, +p[2]) + (plusDays || 0) * 86400000;
-    if (isNaN(base)) return null;
-    return base - cairoOffsetHours(new Date(base)) * 3600000;
-  }
   function dayLabel(v) {
     var p = String(v || '').slice(0, 10).split('-');
     if (p.length !== 3) return 'قريب';
@@ -1049,7 +1052,7 @@
     if (live.length) {
       var end = null;
       live.forEach(function (b) {
-        var t = b.end ? cairoDayStart(b.end, 1) : null;
+        var t = bannerWindow(b).e;
         if (t && t > now && (!end || t < end)) end = t;
       });
       return end ? { at: end, label: 'العرض بيخلص بعد' } : null;
@@ -1058,10 +1061,10 @@
     if (soon.length) {
       var start = null;
       soon.forEach(function (b) {
-        var t = b.start ? cairoDayStart(b.start, 0) : null;
+        var t = bannerWindow(b).s;
         if (t && t > now && (!start || t < start)) start = t;
       });
-      return start ? { at: start, label: 'العرض يبدأ بعد' } : null;
+      return start ? { at: start, label: 'العرض يبدأ 2 العصر' } : null;
     }
     return null;
   }
@@ -1076,8 +1079,10 @@
     if (line && line.textContent !== goal.label) line.textContent = goal.label;
     var left = goal.at - Date.now();
     if (left <= 0) {
+      /* الميعاد جه وهو فاتح الصفحة: نعيد بناء القسم على طول عشان يفتح أو
+         يقفل في ثانيته، من غير ما الزبون يعمل ريفريش. */
       stopCountdown();
-      paintOfferState();
+      renderBanners();
       return;
     }
     var t = Math.floor(left / 1000);

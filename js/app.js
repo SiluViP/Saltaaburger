@@ -628,6 +628,74 @@
   $('#areaSel').addEventListener('change', paintTotals);
 
   /* ---------- send ---------- */
+  /* ---------- تسجيل الأوردر في لوحة سلطع ----------
+     الطلب بيفضل رايح واتساب زي ما هو بالظبط، وفي نفس اللحظة بيتسجل على
+     السيرفر عشان يظهر في اللوحة بكوده. لو النت قطع، الطلب بيتحفظ على
+     الموبايل ويتبعت لوحده أول ما يرجع — مفيش أوردر بيضيع. */
+  var PENDING_KEY = 'salta.pending.v1';
+
+  function newRef() {
+    try {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 24);
+    } catch (e) {}
+    return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  }
+
+  function readPending() {
+    try {
+      var v = JSON.parse(localStorage.getItem(PENDING_KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+  function writePending(list) {
+    try { localStorage.setItem(PENDING_KEY, JSON.stringify(list.slice(-20))); } catch (e) {}
+  }
+
+  function postOrder(payload) {
+    return fetch(API_BASE + '/api/order', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (b) {
+        return { status: r.status, body: b };
+      });
+    });
+  }
+
+  /* بيتبعت تاني بس لو المشكلة من الشبكة أو السيرفر. لو السيرفر رفض الطلب
+     نفسه (اسم أو رقم غلط) مفيش فايدة من الإعادة. */
+  function flushPending() {
+    var list = readPending();
+    if (!list.length) return;
+    var rest = [], chain = Promise.resolve();
+    list.forEach(function (payload) {
+      chain = chain.then(function () {
+        return postOrder(payload).then(function (res) {
+          if (!res || res.status >= 500 || res.status === 429) rest.push(payload);
+        }).catch(function () { rest.push(payload); });
+      });
+    });
+    chain.then(function () { writePending(rest); });
+  }
+
+  function sendOrderToPanel(payload) {
+    postOrder(payload).then(function (res) {
+      if (res && res.body && res.body.ok) {
+        var id = res.body.id || '';
+        toast(id ? 'طلبك اتسجل · ' + id : 'طلبك اتسجل');
+      } else if (!res || res.status >= 500 || res.status === 429) {
+        queueOrder(payload);
+      }
+    }).catch(function () { queueOrder(payload); });
+  }
+  function queueOrder(payload) {
+    var list = readPending();
+    list.push(payload);
+    writePending(list);
+  }
+  window.addEventListener('online', flushPending);
+
   $('#send').addEventListener('click', function () {
     if (dropExpiredOffers(true)) return;
     var list = cartList();
@@ -662,6 +730,24 @@
     if (notes) lines.push('ملاحظات: ' + notes);
 
     window.open('https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n')), '_blank');
+
+    /* نفس الطلب بيتسجل في اللوحة بكوده. أي حاجة تفشل هنا مالهاش أي تأثير
+       على واتساب: الرسالة اتفتحت خلاص زي كل مرة. */
+    sendOrderToPanel({
+      ref: newRef(),
+      name: name,
+      phone: phone,
+      phone2: phone2,
+      kind: type,
+      area: area,
+      address: addr,
+      notes: notes,
+      payment: pay,
+      items: list.map(function (l) {
+        return { name: l.name, size: l.size || '', qty: l.qty, price: l.price };
+      }),
+      wa_text: lines.join('\n')
+    });
   });
 
   /* ---------- chips ---------- */
@@ -1078,6 +1164,7 @@
     renderBanners(); applyRestaurant(); applyCounts(); renderTicker(); initHero();
     paintCart(); observeReveals();
     dropExpiredOffers(false);
+    flushPending();
     setInterval(function () { renderBanners(); dropExpiredOffers(false); }, 60000);
   }
   loadMenu().then(boot);

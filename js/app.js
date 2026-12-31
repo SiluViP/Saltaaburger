@@ -213,10 +213,12 @@
   function loadMenu() {
     var cached = null;
     try { cached = JSON.parse(localStorage.getItem(MENU_KEY) || 'null'); } catch (e) { cached = null; }
-    if (cached) applyMenu(cached);
+    if (cached) { try { applyMenu(cached); } catch (e) {} }
     return fetchMenu().then(function (m) {
       if (!m) return false;
-      applyMenu(m);
+      /* بيانات غريبة من الشبكة ماينفعش توقّع الصفحة: لو حصل خطأ بنكمل
+         باللي عندنا من غير ما نلمس حاجة. */
+      try { applyMenu(m); } catch (e) { return false; }
       try { localStorage.setItem(MENU_KEY, JSON.stringify(m)); } catch (e) {}
       return true;
     });

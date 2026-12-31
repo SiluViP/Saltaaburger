@@ -634,6 +634,31 @@
      الموبايل ويتبعت لوحده أول ما يرجع — مفيش أوردر بيضيع. */
   var PENDING_KEY = 'salta.pending.v1';
 
+  /* لو الزبون دوس «ابعت» مرتين بسرعة على نفس الطلب، بنبعت نفس المرجع،
+     والسيرفر بيرجّع الأوردر اللي اتعمل بدل ما يعمل واحد تاني. */
+  var LAST_SEND_KEY = 'salta.lastsend.v1';
+  var SAME_ORDER_MS = 120000;
+
+  function orderSig(p) {
+    return [p.name, p.phone, p.kind, p.area, p.address,
+      p.items.map(function (i) { return i.name + '|' + i.size + '|' + i.qty; }).join(',')].join('~');
+  }
+  function orderRef(p) {
+    var sig = orderSig(p);
+    var now = Date.now();
+    try {
+      var last = JSON.parse(localStorage.getItem(LAST_SEND_KEY) || 'null');
+      if (last && last.sig === sig && last.ref && now - last.at < SAME_ORDER_MS) {
+        last.at = now;
+        localStorage.setItem(LAST_SEND_KEY, JSON.stringify(last));
+        return last.ref;
+      }
+    } catch (e) {}
+    var ref = newRef();
+    try { localStorage.setItem(LAST_SEND_KEY, JSON.stringify({ sig: sig, ref: ref, at: now })); } catch (e) {}
+    return ref;
+  }
+
   function newRef() {
     try {
       if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '').slice(0, 24);
@@ -733,8 +758,7 @@
 
     /* نفس الطلب بيتسجل في اللوحة بكوده. أي حاجة تفشل هنا مالهاش أي تأثير
        على واتساب: الرسالة اتفتحت خلاص زي كل مرة. */
-    sendOrderToPanel({
-      ref: newRef(),
+    var payload = {
       name: name,
       phone: phone,
       phone2: phone2,
@@ -747,7 +771,9 @@
         return { name: l.name, size: l.size || '', qty: l.qty, price: l.price };
       }),
       wa_text: lines.join('\n')
-    });
+    };
+    payload.ref = orderRef(payload);
+    sendOrderToPanel(payload);
   });
 
   /* ---------- chips ---------- */

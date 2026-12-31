@@ -79,6 +79,209 @@
   ];
 
   var WA = '201145841110';
+  /* ---------- بيانات لوحة سلطع ----------
+     الموقع بيقرا المنيو المنشور من اللوحة (/api/menu) وبيعرضه زي ما هو.
+     لو الشبكة وقعت أو اللوحة مش رادة: آخر نسخة محفوظة في المتصفح،
+     ولو مفيش، البيانات المكتوبة تحت زي ما هي. مفيش خانة بتفضل فاضية. */
+  var API_BASE = 'https://salta-api.silum775.workers.dev';
+  var MENU_URL = API_BASE + '/api/menu';
+  var MENU_KEY = 'salta.menu.v1';
+  var REST = { name: 'سلطع برجر', wa: WA, hours: 'من 2 العصر إلى 2 بعد منتصف الليل' };
+  var BANNERS = [];
+  var DEF_ITEMS = ITEMS.slice();   // النسخة المكتوبة، بتستخدم كصورة احتياطية
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function defItem(id) {
+    for (var i = 0; i < DEF_ITEMS.length; i++) if (DEF_ITEMS[i].id === id) return DEF_ITEMS[i];
+    return null;
+  }
+
+  /* الأرقام العربية زي ما الموقع بيكتبها: 1 برجر · 2 برجرين · 4 برجر · 21 برجر */
+  function nText(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    return n + ' ' + (n >= 3 && n <= 10 ? few : many);
+  }
+
+  /* كل حاجة في اللوحة بتتحوّل هنا لنفس شكل البيانات اللي الصفحة بتعرضه. */
+  function applyMenu(m) {
+    if (!m || typeof m !== 'object') return false;
+    var r = (m.restaurant && typeof m.restaurant === 'object') ? m.restaurant : null;
+    if (r) {
+      if (typeof r.name === 'string' && r.name.trim()) REST.name = r.name.trim();
+      var wa = String(r.wa || '').replace(/\D/g, '');
+      if (wa.length >= 10) REST.wa = wa;
+      if (typeof r.hours === 'string' && r.hours.trim()) REST.hours = r.hours.trim();
+    }
+
+    if (Array.isArray(m.items)) {
+      var items = [];
+      m.items.forEach(function (x) {
+        if (!x || !x.name || x.hidden) return;
+        if (!Array.isArray(x.sizes) || !x.sizes.length) return;
+        var d = defItem(x.id) || {};
+        var sizes = [];
+        x.sizes.forEach(function (s) {
+          if (s && s.n && isFinite(+s.p)) sizes.push({ n: String(s.n), p: +s.p });
+        });
+        if (!sizes.length) return;
+        var img = (typeof x.img === 'string' && x.img.trim()) ? x.img.trim() : (d.img || 'img/logo.png');
+        var lg = (typeof x.lg === 'string' && x.lg.trim()) ? x.lg.trim() : (d.lg || img);
+        items.push({
+          id: String(x.id || ('item-' + items.length)),
+          name: String(x.name),
+          tag: (x.tag && x.tag.t) ? { t: String(x.tag.t), k: x.tag.k === 'hot' ? 'hot' : 'best' } : null,
+          desc: String(x.desc || ''),
+          img: img,
+          lg: lg,
+          sizes: sizes
+        });
+      });
+      if (items.length) ITEMS = items;   // اللوحة بتمنع منيو فاضي، فمفيش حالة صفر
+    }
+
+    if (Array.isArray(m.offers)) {
+      var offers = [];
+      m.offers.forEach(function (o) {
+        if (!o || !o.name || o.hidden) return;
+        if (winState(o) !== 'live') return;   // العرض بيظهر في ميعاده بس
+        offers.push({ name: String(o.name), price: +o.price || 0, desc: String(o.desc || '') });
+      });
+      OFFERS = offers;
+    }
+
+    if (Array.isArray(m.fries)) {
+      FRIES = m.fries.filter(function (f) { return f && f.name && !f.hidden; })
+        .map(function (f) { return { name: String(f.name), price: +f.price || 0, desc: String(f.desc || '') }; });
+    }
+
+    if (Array.isArray(m.extras)) {
+      EXTRAS = m.extras.filter(function (x) { return x && x.name && !x.hidden; })
+        .map(function (x) { return { name: String(x.name), price: +x.price || 0 }; });
+    }
+
+    if (Array.isArray(m.areas)) {
+      var areas = [];
+      m.areas.forEach(function (a) {
+        if (!a || !Array.isArray(a.names) || !a.names.length) return;
+        areas.push({ fee: +a.fee || 0, names: a.names.map(String) });
+      });
+      if (areas.length) AREAS = areas;
+    }
+
+    if (Array.isArray(m.banners)) {
+      BANNERS = m.banners.filter(function (b) {
+        return b && b.name && b.active !== false;
+      }).map(function (b) {
+        return {
+          id: String(b.id || ('banner-' + b.name)),
+          name: String(b.name),
+          sub: String(b.sub || ''),
+          note: String(b.note || ''),
+          base: +b.base || 0,
+          prices: (b.prices && typeof b.prices === 'object') ? b.prices : {},
+          picks: +b.picks || 1,
+          exclude: Array.isArray(b.exclude) ? b.exclude : [],
+          img: typeof b.img === 'string' ? b.img : '',
+          active: b.active !== false,
+          start: b.start || '',
+          end: b.end || ''
+        };
+      });
+    }
+    return true;
+  }
+
+  /* المنيو من اللوحة، وبعد ٢.٢ ثانية بنكمل باللي عندنا بدل ما نعلّق الصفحة. */
+  function fetchMenu() {
+    if (!window.fetch) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(null); } }, 2200);
+      fetch(MENU_URL, { cache: 'no-store', mode: 'cors' })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (m) { if (!done) { done = true; clearTimeout(timer); resolve(m); } })
+        .catch(function () { if (!done) { done = true; clearTimeout(timer); resolve(null); } });
+    });
+  }
+
+  function loadMenu() {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(MENU_KEY) || 'null'); } catch (e) { cached = null; }
+    if (cached) applyMenu(cached);
+    return fetchMenu().then(function (m) {
+      if (!m) return false;
+      applyMenu(m);
+      try { localStorage.setItem(MENU_KEY, JSON.stringify(m)); } catch (e) {}
+      return true;
+    });
+  }
+
+  /* الاسم والمواعيد ورقم الواتساب من اللوحة، في كل مكان مكتوبين فيه. */
+  function applyRestaurant() {
+    WA = REST.wa || WA;
+    if (REST.hours) {
+      var qh = $('#quickHours'); if (qh) qh.textContent = REST.hours;
+      var fh = $('#footHours'); if (fh) fh.textContent = REST.hours;
+    }
+    if (REST.name) { var brand = $('.brand b'); if (brand) brand.textContent = REST.name; }
+    $$('a[href^="https://wa.me/"]').forEach(function (a) { a.setAttribute('href', 'https://wa.me/' + WA); });
+  }
+
+  /* أعداد الأقسام في العناوين: بتتغير مع اللوحة. */
+  function applyCounts() {
+    var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('cntItems', nText(ITEMS.length, 'برجر واحد', 'برجرين', 'برجر', 'برجر'));
+    set('cntOffers', nText(OFFERS.length, 'عرض واحد', 'عرضين', 'عروض', 'عرض'));
+    set('cntFries', nText(FRIES.length, 'طبق واحد', 'طبقين', 'أطباق', 'طبق'));
+    set('cntExtras', nText(EXTRAS.length, 'إضافة واحدة', 'إضافتين', 'إضافات', 'إضافة'));
+    var names = AREAS.reduce(function (a, band) { return a + band.names.length; }, 0);
+    var fees = AREAS.map(function (b) { return b.fee; });
+    var lo = Math.min.apply(null, fees), hi = Math.max.apply(null, fees);
+    set('cntAreas', names
+      ? nText(names, 'منطقة واحدة', 'منطقتين', 'مناطق', 'منطقة') + (fees.length > 1 && lo !== hi ? ' · من ' + lo + ' لـ ' + hi + ' ج.م' : '')
+      : '');
+
+    // قسم فاضي بيتشال هو ولينكه، مش بيسيب فراغ
+    var hide = function (secId, chipId, empty) {
+      var sec = document.getElementById(secId); if (sec) sec.hidden = empty;
+      var chip = chipId ? document.querySelector('.chip-btn[data-jump="' + chipId + '"]') : null;
+      if (chip) chip.hidden = empty;
+    };
+    hide('offers', 'offers', !OFFERS.length);
+    hide('fries', 'fries', !FRIES.length);
+    hide('extras', 'extras', !EXTRAS.length);
+    hide('areas', 'areas', !names);
+  }
+
+  /* الهيرو = الصنف اللي عليه شارة «الأكثر طلباً» في اللوحة. */
+  function initHero() {
+    var best = null;
+    ITEMS.forEach(function (it) { if (!best && it.tag && it.tag.k === 'best') best = it; });
+    if (!best) best = byId('mr-salta') || ITEMS[0];
+    if (!best) return;
+    heroItem = best;
+    var title = document.getElementById('heroTitle');
+    if (title) {
+      var words = best.name.split(' ');
+      title.innerHTML = escHtml(words[0]) + (words.length > 1 ? ' <em>' + escHtml(words.slice(1).join(' ')) + '</em>' : '');
+    }
+    var desc = document.getElementById('heroDesc');
+    if (desc && best.desc) desc.textContent = best.desc;
+    var price = document.getElementById('heroPrice');
+    if (price && best.sizes[0]) price.textContent = best.sizes[0].p;
+    // مستر سلطع ليه صورة هيرو عريضة مخصوص؛ أي صنف تاني بياخد صورته الكبيرة
+    if (best.id !== 'mr-salta') {
+      var im = $('#heroMedia img');
+      if (im && (best.lg || best.img)) im.src = best.lg || best.img;
+    }
+  }
+
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var money = function (n) { return n + ' ج.م'; };
@@ -87,11 +290,20 @@
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- ticker ---------- */
-  (function ticker() {
-    var words = ['توصيل للجمالية', 'المنزلة', 'ميت سلسيل', 'المصرب', 'ميت مرجا', 'من 2 العصر لـ 2 بعد منتصف الليل', 'سماش برجر طازة', '30 منطقة توصيل'];
-    var html = words.map(function (w) { return '<span><i></i>' + w + '</span>'; }).join('');
-    $('#ticker').innerHTML = html + html;
-  })();
+  function renderTicker() {
+    var words = [], names = [];
+    AREAS.forEach(function (band) {
+      band.names.forEach(function (n) { if (names.length < 5) names.push(n); });
+    });
+    if (names.length) words.push('توصيل لـ ' + names.join(' · '));
+    if (REST.hours) words.push(REST.hours);
+    words.push('سماش برجر طازة');
+    var count = AREAS.reduce(function (a, band) { return a + band.names.length; }, 0);
+    if (count) words.push(count + ' منطقة توصيل');
+    var html = words.map(function (w) { return '<span><i></i>' + escHtml(w) + '</span>'; }).join('');
+    var el = $('#ticker');
+    if (el) el.innerHTML = html + html;
+  }
 
   /* ---------- items ---------- */
   function renderItems() {
@@ -373,8 +585,9 @@
   });
 
   /* hero add */
+  var heroItem = null;
   document.querySelector('[data-hero-add]').addEventListener('click', function () {
-    var it = byId('mr-salta');
+    var it = heroItem || byId('mr-salta');
     addLine(it.name, it.sizes[0].n, it.sizes[0].p, it.img, 1);
     fly(this);
   });
@@ -470,30 +683,54 @@
   }
 
 
-  /* ---------- offer banners: عروض ٢٤ و٢٥ ديسمبر ---------- */
-  /* مدام نفيخة: داخلة عرض القرصان بسعر الكومبو اللي على البوستر (200 ج.م)،
-     ومش داخلة عرض أعالي البحار — زي ما بوستر كل عرض بيقول. */
-  var OFFER_DEFS = {
+  /* ---------- عروض البانر: بقت بتيجي من لوحة سلطع ----------
+     مفيش كارتين مكتوبين في الكود خلاص. الموقع بيقرا البانرات من /api/menu
+     (نفس اللي بيتحفظ في اللوحة)، وبيعرض اللي اللوحة شايفاه شغال النهارده.
+     LEGACY_OFFER دي صياغة العرضين القدام اللي اتوافق عليها، وبتتطبق بس على
+     البانر اللي معرّفه بنفس الـ id؛ أي بانر جديد بياخد صياغة عامة. */
+  var LEGACY_OFFER = {
     seas: {
-      id:'seas', name:'عرض أعالي البحار', picks:3, base:400,
-      img:'img/offer-seas.webp',
-      sub:'اختار 3 سندوتشات دبل من المنيو — وينفع تكرر نفس السندوتش.',
-      cta:'اختار الـ3 سندوتشات', ctaSub:'من 400 ج.م',
-      note:'مدام نفيخة غير متاحة في العرض.',
-      excluded:['madam'],
-      label:function (parts) { return parts.join(' + '); }
+      cta: 'اختار الـ3 سندوتشات', ctaSub: 'من 400 ج.م',
+      label: function (parts) { return parts.join(' + '); }
     },
     qursan: {
-      id:'qursan', name:'عرض القرصان', picks:1, base:180,
-      img:'img/offer-qursan.webp',
-      sub:'اختار سندوتش دبل واحد، ومعاه فرايز وكولا.',
-      cta:'اختار السندوتش', ctaSub:'من 180 ج.م',
-      note:'مدام نفيخة بالكومبو بـ200 ج.م.',
-      includes:true,
-      prices:{ madam:200 },
-      label:function (parts) { return 'دبل ' + parts[0] + ' + فرايز وكولا'; }
+      cta: 'اختار السندوتش', ctaSub: 'من 180 ج.م', includes: true,
+      label: function (parts) { return 'دبل ' + parts[0] + ' + فرايز وكولا'; }
     }
   };
+
+  var OFFER_DEFS = {};
+  var OFFER_NAMES = {};
+
+  /* البانرات اللي جاية من اللوحة بتتحوّل لنفس شكل العرض القديم بالظبط،
+     عشان شيت العرض والسلة يفضلوا شغالين زي ما هما. */
+  function buildOfferDefs() {
+    OFFER_DEFS = {};
+    OFFER_NAMES = {};
+    BANNERS.forEach(function (b) {
+      var legacy = LEGACY_OFFER[b.id] || {};
+      var picks = parseInt(b.picks, 10) || 1;
+      var base = parseInt(b.base, 10) || 0;
+      var def = {
+        id: b.id,
+        banner: b,
+        name: String(b.name || ''),
+        picks: picks,
+        base: base,
+        prices: (b.prices && typeof b.prices === 'object') ? b.prices : {},
+        excluded: Array.isArray(b.exclude) ? b.exclude : [],
+        img: typeof b.img === 'string' ? b.img : '',
+        sub: String(b.sub || ''),
+        note: String(b.note || ''),
+        includes: !!legacy.includes,
+        cta: legacy.cta || (picks > 1 ? 'اختار الـ' + picks + ' سندوتشات' : 'اختار السندوتش'),
+        ctaSub: legacy.ctaSub || ('من ' + base + ' ج.م'),
+        label: legacy.label || function (parts) { return parts.join(' + '); }
+      };
+      OFFER_DEFS[b.id] = def;
+      OFFER_NAMES[def.name] = true;
+    });
+  }
 
   function dblSize(it) {
     var s = it.sizes.filter(function (x) { return x.n === 'دبل'; })[0];
@@ -561,7 +798,7 @@
   document.addEventListener('click', function (e) {
     var banner = e.target.closest('[data-offer]');
     if (banner) {
-      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      if (bannerState(banner.getAttribute('data-offer')) !== 'live') { toast('العرض لسه ما بدأش'); return; }
       openOffer(banner.getAttribute('data-offer'), banner);
       return;
     }
@@ -592,7 +829,7 @@
     if (e.key !== 'Enter' && e.key !== ' ') return;
     if (el.hasAttribute('data-offer')) {
       e.preventDefault();
-      if (offersState() !== 'live') { toast('العرض يبدأ الخميس الساعة 2 العصر'); return; }
+      if (bannerState(el.getAttribute('data-offer')) !== 'live') { toast('العرض لسه ما بدأش'); return; }
       openOffer(el.getAttribute('data-offer'), el);
     }
     else if (el.hasAttribute('data-ospick')) { e.preventDefault(); el.click(); }
@@ -601,7 +838,7 @@
   $('#osAdd').addEventListener('click', function () {
     var def = os.def;
     if (!def || os.picked.length !== def.picks) return;
-    if (!offersLive()) { closeSheets(); toast('العرض خلص'); return; }
+    if (bannerState(def.id) !== 'live') { closeSheets(); toast('العرض خلص'); return; }
     var counts = {}, order = [];
     os.picked.forEach(function (id) {
       if (!counts[id]) { counts[id] = 0; order.push(id); }
@@ -618,15 +855,16 @@
     fly(origin);
   });
 
-  var OFFER_NAMES = {};
-  Object.keys(OFFER_DEFS).forEach(function (k) { OFFER_NAMES[OFFER_DEFS[k].name] = true; });
   function isOfferLine(l) { return !!(l && OFFER_NAMES[l.name]); }
 
-  /* الساعة كلها بتتحسب بالتوقيت العالمي في الإعدادات، فمفيش اعتماد على توقيت
-     جهاز الزبون: الفتح ٢٤ ديسمبر ٠٠:٠٠ القاهرة، والقفل ٢٦ ديسمبر ٠٠:٠٠ القاهرة. */
-  function offersWindow() {
-    var cfg = window.SALTA_OFFERS || {};
-    return { s: Date.parse(cfg.start || ''), e: Date.parse(cfg.end || '') };
+  /* اللوحة بتحسب حالة العرض بتاريخ القاهرة: النهارده بين «من» و«لحد».
+     نفس المنطق هنا بالظبط عشان اللوحة والموقع يقولوا نفس الكلام. */
+  function cairoToday() {
+    try {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    } catch (e) {
+      return new Date().toISOString().slice(0, 10);
+    }
   }
 
   /* ?offers= بيشتغل على عنوان المعاينة بس، واللينك الحقيقي بيتجاهله. */
@@ -639,50 +877,44 @@
     return /^(on|1)$/i.test(q) ? 'on' : 'off';
   }
 
-  /* before = تيزر (البوسترات ظاهرة بس مش بتشتغل) · live = العرض شغّال · after = خلص */
-  function offersState() {
-    var cfg = window.SALTA_OFFERS || {};
-    var mode = overrideMode() || String(cfg.mode || 'auto').toLowerCase();
+  /* live = شغال · soon = لسه بدري · done = خلص · off = مقفول */
+  function winState(o) {
+    if (!o || o.active === false || o.hidden) return 'off';
+    var mode = overrideMode();
     if (mode === 'on') return 'live';
-    if (mode === 'off') return 'after';
-    var w = offersWindow();
-    if (isNaN(w.s) || isNaN(w.e)) return 'after';
-    var now = Date.now();
-    if (now < w.s) return 'before';
-    if (now < w.e) return 'live';
-    return 'after';
+    if (mode === 'off') return 'done';
+    var t = cairoToday();
+    var s = o.start ? String(o.start).slice(0, 10) : '';
+    var e = o.end ? String(o.end).slice(0, 10) : '';
+    if (s && t < s) return 'soon';
+    if (e && t > e) return 'done';
+    return 'live';
   }
-  function offersLive() { return offersState() === 'live'; }
+  function bannerState(id) {
+    var def = OFFER_DEFS[id];
+    return def ? winState(def.banner) : 'off';
+  }
+  function offersLive() {
+    return BANNERS.some(function (b) { return winState(b) === 'live'; });
+  }
 
-  /* أي سطر عرض قعد في السلة بعد ما الوقت خلص بيتشال، ومينفعش يتبعت. */
+  /* أي سطر عرض قعد في السلة بعد ما البانر خلص بيتشال، ومينفعش يتبعت. */
   function dropExpiredOffers(announce) {
-    if (offersLive()) return false;
     var dropped = 0;
     Object.keys(cart).forEach(function (k) {
-      if (isOfferLine(cart[k])) { delete cart[k]; dropped++; }
+      var l = cart[k];
+      if (!isOfferLine(l)) return;
+      var def = null;
+      Object.keys(OFFER_DEFS).forEach(function (id) {
+        if (OFFER_DEFS[id].name === l.name) def = OFFER_DEFS[id];
+      });
+      if (def && winState(def.banner) === 'live') return;
+      delete cart[k]; dropped++;
     });
     if (!dropped) return false;
     paintCart();
     if (announce) toast('العرض خلص — شيلناه من السلة');
     return true;
-  }
-
-  /* بداية ونهاية العرض بيتشافوا وهما مفتوحين كمان، من غير ما الزبون يعمل ريفريش. */
-  var boundaryTimer;
-  function scheduleBoundary() {
-    clearTimeout(boundaryTimer);
-    var w = offersWindow();
-    if (isNaN(w.s) || isNaN(w.e)) return;
-    var now = Date.now();
-    var next = now < w.s ? w.s : (now < w.e ? w.e : 0);
-    if (!next) return;
-    var ms = next - now + 1500;
-    if (ms <= 0 || ms >= 2147000000) return;
-    boundaryTimer = setTimeout(function () {
-      paintOfferState();
-      if (offersState() !== 'live') { closeSheets(); dropExpiredOffers(true); }
-      scheduleBoundary();
-    }, ms);
   }
 
   /* ---------- teaser countdown ---------- */
@@ -695,13 +927,53 @@
     var cell = el.parentNode;
     if (cell) cell.classList.toggle('off', !!hide);
   }
-  /* العدّاد بيعرف هو بيعدّ لإيه: قبل البداية = لبداية العرض، وهو شغّال = لنهايته.
-     السطر فوق الخانات بيقول ده صريح عشان محدش يفهمه غلط. */
+  /* فرق توقيت القاهرة عن UTC في اللحظة دي، بالساعات (٢ في الشتا و٣ في الصيف). */
+  function cairoOffsetHours(d) {
+    try {
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', timeZoneName: 'shortOffset' }).formatToParts(d);
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].type === 'timeZoneName') {
+          var m = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(parts[i].value);
+          if (m) return (m[1] === '-' ? -1 : 1) * (parseInt(m[2], 10) + (m[3] ? parseInt(m[3], 10) / 60 : 0));
+        }
+      }
+    } catch (e) {}
+    return 2;
+  }
+  /* بداية يوم قاهري (plusDays = 1 يبقى أول لحظة بعد اليوم ده). */
+  function cairoDayStart(ymd, plusDays) {
+    var p = String(ymd || '').slice(0, 10).split('-');
+    if (p.length !== 3) return null;
+    var base = Date.UTC(+p[0], +p[1] - 1, +p[2]) + (plusDays || 0) * 86400000;
+    if (isNaN(base)) return null;
+    return base - cairoOffsetHours(new Date(base)) * 3600000;
+  }
+  function dayLabel(v) {
+    var p = String(v || '').slice(0, 10).split('-');
+    if (p.length !== 3) return 'قريب';
+    return p[2] + '/' + p[1];
+  }
+  /* العدّاد بيعرف هو بيعدّ لإيه: مفيش عرض شغال = لبداية أقرب عرض،
+     وفيه عرض شغال = لنهاية أقرب عرض بيخلص. */
   function cdGoal() {
-    var st = offersState();
-    var w = offersWindow();
-    if (st === 'before') return { at: w.s, label: 'العرض يبدأ الخميس الساعة 2 العصر' };
-    if (st === 'live') return { at: w.e, label: 'العرض بيخلص بعد' };
+    var live = BANNERS.filter(function (b) { return winState(b) === 'live'; });
+    if (live.length) {
+      var end = null;
+      live.forEach(function (b) {
+        var t = b.end ? cairoDayStart(b.end, 1) : null;
+        if (t && (!end || t < end)) end = t;
+      });
+      return end ? { at: end, label: 'العرض بيخلص بعد' } : null;
+    }
+    var soon = BANNERS.filter(function (b) { return winState(b) === 'soon'; });
+    if (soon.length) {
+      var start = null;
+      soon.forEach(function (b) {
+        var t = b.start ? cairoDayStart(b.start, 0) : null;
+        if (t && (!start || t < start)) start = t;
+      });
+      return start ? { at: start, label: 'العرض يبدأ بعد' } : null;
+    }
     return null;
   }
   function tickCountdown() {
@@ -709,7 +981,6 @@
     if (!goal) {
       stopCountdown();
       paintOfferState();
-      scheduleBoundary();
       return;
     }
     var line = $('.ob-t1');
@@ -718,7 +989,6 @@
     if (left <= 0) {
       stopCountdown();
       paintOfferState();
-      scheduleBoundary();
       return;
     }
     var t = Math.floor(left / 1000);
@@ -738,38 +1008,73 @@
   }
 
   function paintOfferState() {
-    var st = offersState();
-    var live = st === 'live';
-    document.body.classList.toggle('offers-teaser', st === 'before');
-    document.body.classList.toggle('offers-live', live);
+    var anyLive = offersLive();
+    var anySoon = BANNERS.some(function (b) { return winState(b) === 'soon'; });
+    document.body.classList.toggle('offers-live', anyLive);
+    document.body.classList.toggle('offers-teaser', !anyLive && anySoon);
     var teaser = $('#obTeaser');
-    if (teaser) teaser.hidden = st === 'after';
-    var cdLine = $('.ob-t1');
-    if (cdLine) cdLine.textContent = live ? 'العرض بيخلص بعد' : 'العرض يبدأ الخميس الساعة 2 العصر';
-    $$('.obanner').forEach(function (b) {
-      var def = OFFER_DEFS[b.getAttribute('data-offer')];
+    if (teaser) teaser.hidden = !(anyLive || anySoon);
+    $$('#heroOffers .obanner').forEach(function (el) {
+      var def = OFFER_DEFS[el.getAttribute('data-offer')];
       if (!def) return;
-      var t = $('.ob-txt', b);
+      var live = winState(def.banner) === 'live';
+      var t = $('.ob-txt', el);
       if (t) {
-        $('b', t).textContent = live ? def.cta : 'يبدأ الخميس الساعة 2 العصر';
+        $('b', t).textContent = live ? def.cta : 'يبدأ ' + dayLabel(def.banner.start);
         $('small', t).textContent = live ? def.ctaSub : 'استنى العرض';
       }
-      var plus = $('.ob-plus', b);
+      var plus = $('.ob-plus', el);
       if (plus) plus.classList.toggle('locked', !live);
-      b.setAttribute('aria-disabled', live ? 'false' : 'true');
+      el.setAttribute('aria-disabled', live ? 'false' : 'true');
     });
-    if (st === 'after') { stopCountdown(); setCd('cdD', 0, true); setCd('cdH', 0); setCd('cdM', 0); setCd('cdS', 0); }
-    else startCountdown();
+    if (anyLive || anySoon) startCountdown();
+    else { stopCountdown(); setCd('cdD', 0, true); setCd('cdH', 0); setCd('cdM', 0); setCd('cdS', 0); }
   }
 
-  function initOffers() {
+  /* الكارتين بيتعملوا من بيانات اللوحة. لو مفيش بانر شغال أو لسه بدري،
+     القسم كله بيتشال من الصفحة ومش بيسيب فراغ. */
+  function renderBanners() {
+    var box = $('#heroOffers');
+    if (!box) return;
+    buildOfferDefs();
+    var shown = BANNERS.filter(function (b) {
+      var st = winState(b);
+      return st === 'live' || st === 'soon';
+    });
+    var sig = shown.map(function (b) { return b.id + ':' + winState(b); }).join(',');
+    if (sig === renderBanners.sig) { paintOfferState(); return; }
+    renderBanners.sig = sig;
+    $$('.obanner', box).forEach(function (el) { el.parentNode.removeChild(el); });
+    shown.forEach(function (b) {
+      var def = OFFER_DEFS[b.id];
+      if (!def) return;
+      var art = document.createElement('article');
+      art.className = 'obanner';
+      art.setAttribute('data-offer', b.id);
+      art.setAttribute('role', 'button');
+      art.setAttribute('tabindex', '0');
+      art.setAttribute('aria-label', def.name);
+      art.innerHTML =
+        '<img class="ob-img" src="' + escHtml(def.img || 'img/logo.png') + '" alt="' + escHtml(def.sub || def.name) + '" decoding="async">' +
+        '<span class="ob-shine" aria-hidden="true"></span>' +
+        '<span class="ob-bar">' +
+          '<span class="ob-plus"><svg width="15" height="15"><use href="#i-plus"/></svg></span>' +
+          '<span class="ob-txt"><b>' + escHtml(def.cta) + '</b><small>' + escHtml(def.ctaSub) + '</small></span>' +
+        '</span>';
+      box.appendChild(art);
+    });
     paintOfferState();
-    if (offersState() === 'after') dropExpiredOffers(false);
-    scheduleBoundary();
   }
 
   /* ---------- boot ---------- */
-  renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas(); initOffers(); paintCart(); observeReveals();
+  function boot() {
+    renderItems(); renderOffers(); renderFries(); renderExtras(); renderAreas();
+    renderBanners(); applyRestaurant(); applyCounts(); renderTicker(); initHero();
+    paintCart(); observeReveals();
+    dropExpiredOffers(false);
+    setInterval(function () { renderBanners(); dropExpiredOffers(false); }, 60000);
+  }
+  loadMenu().then(boot);
   window.addEventListener('load', function () {
     setTimeout(function () { $('#loader').classList.add('done'); }, 650);
   });

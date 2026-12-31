@@ -69,7 +69,7 @@
   </header>
 
   <main>
-    <section class="hero-offers" id="heroOffers" aria-label="عروض الخميس والجمعة">
+    <section class="hero-offers" id="heroOffers" aria-label="العروض">
       <div class="ob-teaser" id="obTeaser" hidden>
         <p class="ob-t1">العرض يبدأ الخميس الساعة 2 العصر</p>
         <div class="ob-cd" id="obCd" role="timer" aria-live="off">
@@ -79,22 +79,6 @@
           <div class="ob-cd-cell"><b id="cdS">0</b><small>ثانية</small></div>
         </div>
       </div>
-      <article class="obanner" data-offer="seas" role="button" tabindex="0" aria-label="عرض أعالي البحار — اختار ٣ سندوتشات دبل بـ400 جنيه">
-        <img class="ob-img" src="img/offer-seas.webp" alt="عرض أعالي البحار: أي 3 سندوتشات دبل من المنيو بـ400 جنيه، مدام نفيخة غير متاح في العرض" decoding="async">
-        <span class="ob-shine" aria-hidden="true"></span>
-        <span class="ob-bar">
-          <span class="ob-plus"><svg width="15" height="15"><use href="#i-plus"/></svg></span>
-          <span class="ob-txt"><b>اختار الـ3 سندوتشات</b><small>من 400 ج.م</small></span>
-        </span>
-      </article>
-      <article class="obanner" data-offer="qursan" role="button" tabindex="0" aria-label="عرض القرصان — سندوتش دبل مع فرايز وكولا بـ180 جنيه">
-        <img class="ob-img" src="img/offer-qursan.webp" alt="عرض القرصان: أي سندوتش دبل + فرايز وكولا بـ180 جنيه، مدام نفيخة بالكومبو بـ200" decoding="async">
-        <span class="ob-shine" aria-hidden="true"></span>
-        <span class="ob-bar">
-          <span class="ob-plus"><svg width="15" height="15"><use href="#i-plus"/></svg></span>
-          <span class="ob-txt"><b>اختار السندوتش</b><small>من 180 ج.م</small></span>
-        </span>
-      </article>
     </section>
 
     <section class="hero">
@@ -104,8 +88,8 @@
         <div class="hero-fade"></div>
       </div>
       <div class="hero-body">
-        <h1>مستر <em>سلطع</em></h1>
-        <p class="desc">بيج تيستي + خس + خيار مخلل + بصل مكرمـل + صوص شيدر + صوص مستر سلطع</p>
+        <h1 id="heroTitle">مستر <em>سلطع</em></h1>
+        <p class="desc" id="heroDesc">بيج تيستي + خس + خيار مخلل + بصل مكرمـل + صوص شيدر + صوص مستر سلطع</p>
         <div class="row">
           <div class="price-tag"><small>يبدأ من</small><b id="heroPrice">115</b><small>ج.م</small></div>
           <button class="btn-primary" data-hero-add>
@@ -122,13 +106,13 @@
 
     <div class="quick" data-reveal>
       <a class="q" href="#areas"><svg width="17" height="17"><use href="#i-pin"/></svg><b>توصيل</b><small>من 15 ج.م</small></a>
-      <div class="q q-hours"><svg width="17" height="17"><use href="#i-clock"/></svg><b>مواعيد</b><small>من 2 العصر إلى 2 بعد منتصف الليل</small></div>
+      <div class="q q-hours"><svg width="17" height="17"><use href="#i-clock"/></svg><b>مواعيد</b><small id="quickHours">من 2 العصر إلى 2 بعد منتصف الليل</small></div>
       <a class="q" href="https://wa.me/201145841110" target="_blank" rel="noopener"><svg width="17" height="17"><use href="#i-wa"/></svg><b>واتساب</b><small>اطلب على واتساب</small></a>
     </div>
 
     <section class="pad" id="menu">
       <div class="sec-head" data-reveal>
-        <h2>المنيو</h2><p>6 برجر</p><div class="rule"></div>
+        <h2>المنيو</h2><p id="cntItems">6 برجر</p><div class="rule"></div>
       </div>
       <div class="chips-wrap" id="chipsWrap">
         <div class="chips">
@@ -144,22 +128,22 @@
     </section>
 
     <section class="pad" id="offers" style="margin-top:30px">
-      <div class="sec-head" data-reveal><h2>العروض</h2><p>4 عروض</p><div class="rule"></div></div>
+      <div class="sec-head" data-reveal><h2>العروض</h2><p id="cntOffers">4 عروض</p><div class="rule"></div></div>
       <div class="offers" id="offerList"></div>
     </section>
 
     <section class="pad" id="fries" style="margin-top:30px">
-      <div class="sec-head" data-reveal><h2>أطباق البطاطس</h2><p>3 أطباق</p><div class="rule"></div></div>
+      <div class="sec-head" data-reveal><h2>أطباق البطاطس</h2><p id="cntFries">3 أطباق</p><div class="rule"></div></div>
       <div class="rows" id="friesList"></div>
     </section>
 
     <section class="pad" id="extras" style="margin-top:30px">
-      <div class="sec-head" data-reveal><h2>الإضافات</h2><p>21 إضافة</p><div class="rule"></div></div>
+      <div class="sec-head" data-reveal><h2>الإضافات</h2><p id="cntExtras">21 إضافة</p><div class="rule"></div></div>
       <div class="extras" id="extrasList"></div>
     </section>
 
     <section class="pad" id="areas" style="margin-top:26px">
-      <div class="sec-head" data-reveal><h2>التوصيل</h2><p>30 منطقة · من 15 لـ 65 ج.م</p><div class="rule"></div></div>
+      <div class="sec-head" data-reveal><h2>التوصيل</h2><p id="cntAreas">30 منطقة · من 15 لـ 65 ج.م</p><div class="rule"></div></div>
       <details class="areas" data-reveal>
         <summary><svg width="15" height="15"><use href="#i-pin"/></svg> شوف كل المناطق والرسوم <svg class="chev" width="16" height="16"><use href="#i-chev"/></svg></summary>
         <div id="areaList"></div>
@@ -167,7 +151,7 @@
     </section>
 
     <footer>
-      <div class="fline"><svg width="14" height="14"><use href="#i-clock"/></svg> <b>من 2 العصر إلى 2 بعد منتصف الليل</b> · كل يوم</div>
+      <div class="fline"><svg width="14" height="14"><use href="#i-clock"/></svg> <b id="footHours">من 2 العصر إلى 2 بعد منتصف الليل</b> · كل يوم</div>
       <div class="fline"><svg width="14" height="14"><use href="#i-phone"/></svg> <b>01034474611</b> · 01034474612 · 01080308482</div>
       <div class="fline"><svg width="14" height="14"><use href="#i-wa"/></svg> <b>واتساب:</b> 01145841110</div>
       <div class="contact-row">

@@ -956,12 +956,13 @@
   /* العدّاد بيعرف هو بيعدّ لإيه: مفيش عرض شغال = لبداية أقرب عرض،
      وفيه عرض شغال = لنهاية أقرب عرض بيخلص. */
   function cdGoal() {
+    var now = Date.now();
     var live = BANNERS.filter(function (b) { return winState(b) === 'live'; });
     if (live.length) {
       var end = null;
       live.forEach(function (b) {
         var t = b.end ? cairoDayStart(b.end, 1) : null;
-        if (t && (!end || t < end)) end = t;
+        if (t && t > now && (!end || t < end)) end = t;
       });
       return end ? { at: end, label: 'العرض بيخلص بعد' } : null;
     }
@@ -970,7 +971,7 @@
       var start = null;
       soon.forEach(function (b) {
         var t = b.start ? cairoDayStart(b.start, 0) : null;
-        if (t && (!start || t < start)) start = t;
+        if (t && t > now && (!start || t < start)) start = t;
       });
       return start ? { at: start, label: 'العرض يبدأ بعد' } : null;
     }
@@ -1012,8 +1013,11 @@
     var anySoon = BANNERS.some(function (b) { return winState(b) === 'soon'; });
     document.body.classList.toggle('offers-live', anyLive);
     document.body.classList.toggle('offers-teaser', !anyLive && anySoon);
+    /* التيزر (العدّاد) بيظهر بس لو فيه ميعاد بيتعدّ له فعلاً؛ عرض شغّال
+       من غير تاريخ نهاية مفيش قدامه حاجة يتعدّلها. */
+    var goal = (anyLive || anySoon) ? cdGoal() : null;
     var teaser = $('#obTeaser');
-    if (teaser) teaser.hidden = !(anyLive || anySoon);
+    if (teaser) teaser.hidden = !goal;
     $$('#heroOffers .obanner').forEach(function (el) {
       var def = OFFER_DEFS[el.getAttribute('data-offer')];
       if (!def) return;
@@ -1027,7 +1031,7 @@
       if (plus) plus.classList.toggle('locked', !live);
       el.setAttribute('aria-disabled', live ? 'false' : 'true');
     });
-    if (anyLive || anySoon) startCountdown();
+    if (goal) startCountdown();
     else { stopCountdown(); setCd('cdD', 0, true); setCd('cdH', 0); setCd('cdM', 0); setCd('cdS', 0); }
   }
 

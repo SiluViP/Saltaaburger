@@ -1,6 +1,6 @@
 /* Salta Burger - offline support.
    Bump VERSION on every deploy so old caches are removed and visitors get the new menu. */
-const VERSION = 'salta-v60-2026-12-27';
+const VERSION = 'salta-v65-2026-12-31';
 const CACHE = VERSION;
 
 /* Everything the site needs is served from this origin: no CDN dependencies. */
@@ -22,6 +22,8 @@ const ASSETS = [
   'img/og-card.jpg',
   'img/offer-seas.webp',
   'img/offer-qursan.webp',
+  'img/offer-seas-31dec.jpg',
+  'img/offer-qursan-31dec.jpg',
   'img/madam-lg-w.webp',
   'img/madam-w.webp',
   'img/mr-salta-lg-w.webp',
